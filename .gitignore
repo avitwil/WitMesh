@@ -1,0 +1,16 @@
+# build output - not source
+dist/
+net/bin/
+
+# local data, never commit
+node_modules/
+*.log
+.env
+.env.*
+*.key
+*.pem
+vault.key
+config.json
+ui.url
+witmesh-selftest.txt
+.claude/

@@ -1,0 +1,148 @@
+// The agent: one loop per conversation. A message comes in (typed, spoken, from a scheduled task, or from another of
+// the user's devices); the model answers and asks for tools; every tool call goes through policy.decide before it runs.
+// The model calls go through engine/wire.mjs (taken from WitBox's generic engine); the loop here is WitMesh's own.
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { config, fileOf, emit, uid, DATA } from './store.mjs';
+import { stream } from './engine/wire.mjs';
+import { UNTRUSTED_RULE } from './engine/untrusted.mjs';
+import { explain, mask } from './engine/errors.mjs';
+import * as providers from './providers.mjs';
+import * as policy from './policy.mjs';
+import * as memory from './memory.mjs';
+import * as plat from './platform.mjs';
+import { toolByName, toolDefs, available } from './tools/index.mjs';
+
+const MAX_STEPS = 40;
+const convFile = (id) => path.join(DATA, 'conversations', String(id).replace(/[^\w.-]/g, '_') + '.jsonl');
+const running = new Map();   // conv -> AbortController
+const cloudOk = new Set();   // conversations marked local whose user approved a cloud model
+export const isRunning = (conv) => running.has(conv);
+export function stop(conv) { const c = running.get(conv); if (c) c.abort(); return !!c; }
+
+// ---- the transcript: one JSON line per message ---------------------------------------------------------------------------
+export function history(conv) {
+  let raw = ''; try { raw = fs.readFileSync(convFile(conv), 'utf8'); } catch { return []; }
+  return raw.split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+}
+const append = (conv, m) => fs.appendFileSync(convFile(conv), JSON.stringify({ ...m, at: Date.now() }) + '\n', { mode: 0o600 });
+export function conversations() {
+  let names = []; try { names = fs.readdirSync(path.join(DATA, 'conversations')); } catch {}
+  return names.filter((n) => n.endsWith('.jsonl')).map((n) => { const id = n.slice(0, -6), st = fs.statSync(path.join(DATA, 'conversations', n)); const first = history(id).find((m) => m.role === 'user');
+    return { id, at: st.mtimeMs, title: (first?.content?.find((p) => p.type === 'text')?.text || id).slice(0, 60) }; }).sort((a, b) => b.at - a.at);
+}
+export function forgetConversation(conv) { try { fs.unlinkSync(convFile(conv)); } catch {} emit('conversations'); }
+/** What the interface shows of a conversation. */
+export const view = (conv) => history(conv).flatMap((m) => {
+  if (m.role === 'user') return [{ kind: 'user', text: m.content.map((p) => p.text || '').join(''), source: m.source, at: m.at }];
+  if (m.role === 'assistant') return m.content.flatMap((p) => (p.type === 'text' && p.text ? [{ kind: 'assistant', text: p.text, at: m.at }] : p.type === 'tool_use' ? [{ kind: 'tool', id: p.id, name: p.name, input: p.input, at: m.at }] : []));
+  if (m.role === 'note') return [{ kind: m.kind, text: m.text, at: m.at }];
+  if (m.role === 'tool') return [{ kind: 'tool_result', id: m.id, name: m.name, isError: !!m.isError, text: m.content.map((p) => p.text || '').join('').slice(0, 2000), at: m.at }];
+  return [];
+});
+
+// Keep a request inside the model's window: old tool output is cut first, then the oldest turns are left out.
+function fit(messages, ctxWindow) {
+  const budget = Math.floor(ctxWindow * 3.2 * 0.6), size = (m) => JSON.stringify(m.content).length;
+  let ms = messages.filter((m) => m.role !== 'note').map(({ at, source, ...m }) => m), total = ms.reduce((n, m) => n + size(m), 0);
+  for (let i = 0; i < ms.length - 6 && total > budget; i++) if (ms[i].role === 'tool' && size(ms[i]) > 600) { total -= size(ms[i]); ms[i] = { ...ms[i], content: [{ type: 'text', text: '[older tool output removed to save space]' }] }; total += size(ms[i]); }
+  while (total > budget && ms.length > 2) { let cutAt = ms.findIndex((m, i) => i > 0 && m.role === 'user'); if (cutAt < 1) break; total -= ms.slice(0, cutAt).reduce((n, m) => n + size(m), 0); ms = ms.slice(cutAt); }
+  return ms;
+}
+
+function systemPrompt(text, ctx) {
+  const p = config.permissions, d = config.device, pd = plat.describe(), role = memory.ROLES[d.role] || memory.ROLES.personal, mem = memory.brief(text);
+  const modeLine = { full: 'You may act freely; the system asks the user before anything that cannot be undone.', partial: 'The system asks the user before you delete files, send messages, pay, install software or change system settings.', scoped: 'You have only the tools, programs and folders the user chose.' }[p.mode];
+  return [
+    `You are WitMesh, an AI agent installed on the user's own computer "${d.name}" (${pd.os} ${pd.release}, ${pd.arch}). You work directly on this computer for its user — files, programs, the browser — not in a sandbox. Your role on this device: ${role.en}.`,
+    `Today is ${new Date().toString()}. Home folder: ${pd.home}. Shell: ${pd.shell}. Answer in the language the user writes in (Hebrew or English); be brief and concrete.`,
+    `Permissions: ${modeLine} Operating-system level: ${p.osLevel}${p.osLevel === 'user' ? ' (you cannot run anything as administrator)' : p.osLevel === 'root' ? ' (dangerous mode: administrator commands are allowed)' : ' (an administrator command asks the user each time)'}.`,
+    '- When the system refuses a tool call or the user declines it, do not try to reach the same result another way; tell the user what was not done.',
+    "- You cannot change your own permissions, approve your own requests, or read WitMesh's own files; only the user can change permissions, in the app's settings.",
+    '- Prefer actions that can be undone (file_delete without permanent; file_write keeps a backup).',
+    UNTRUSTED_RULE,
+    '- Memory: save lasting facts about the user with memory_save (scope "user") and facts about this computer with scope "device". Look things up with memory_search before asking the user something they may have said before.',
+    ctx.source === 'peer' ? `- This request came from the user's other device "${ctx.peerName}". Do the work and report the result; ask nothing back.` : '',
+    ctx.source === 'routine' ? '- This is a scheduled task running without the user present. Do it and report briefly.' : '',
+    ctx.source === 'voice' ? '- The user is speaking and will hear your answer read aloud: short sentences, no lists, tables or code unless asked.' : '',
+    mem ? `\nFrom memory (may be relevant):\n${mem}` : '',
+  ].filter(Boolean).join('\n');
+}
+
+const text = (t) => [{ type: 'text', text: String(t) }];
+const say = (conv, ev) => emit('chat', { conv, ev });
+const shown = (input) => Object.fromEntries(Object.entries(input).map(([k, v]) => [k, typeof v === 'string' ? mask(v).slice(0, 1500) : v]));
+const REFUSAL = { 'own-data': "WitMesh's own files are not available to the agent.", 'os-level': 'This device runs at the "user" level: nothing may run as administrator. Only the user can change that, in Settings.', 'tool-not-chosen': 'The user did not choose this tool for this device.', 'folder-not-chosen': 'This folder is outside the folders the user chose.' };
+
+/** One tool call: decide, maybe ask the user, run. → { content, isError } */
+async function callTool(conv, c, ctx) {
+  const tool = toolByName(c.name);
+  if (!tool || !available().includes(c.name)) return { content: text(`Error: there is no tool "${c.name}"`), isError: true };
+  if (c.bad || !c.input || typeof c.input !== 'object') return { content: text('Error: the arguments were not valid JSON'), isError: true };
+  const miss = (tool.schema.required || []).filter((k) => c.input[k] == null);
+  if (miss.length) return { content: text('Error: missing ' + miss.join(', ')), isError: true };
+  let call;
+  try { call = { tool: c.name, effects: [], paths: [], programs: [], ...(await tool.describe(c.input, ctx)) }; } catch (e) { return { content: text('Error: ' + e.message), isError: true }; }
+  const d = policy.decide(call);
+  if (d.action === 'deny') return { content: text('Refused by the device\'s permissions: ' + (REFUSAL[d.reason] || (d.reason.startsWith('program-not-chosen') ? `the program "${d.reason.split(':')[1]}" is not among the programs the user chose.` : d.reason))), isError: true };
+  // a task the user marked local does not leave this device without a yes
+  const leaving = call.leavesDevice && ctx.localOnly;
+  if (d.action === 'ask' || leaving) {
+    const r = await policy.ask({ kind: 'tool', conv, tool: c.name, input: shown(c.input), effects: d.effects, reason: leaving ? 'leaves-device' : d.reason, summary: call.summary || '', source: ctx.source, peerName: ctx.peerName }, { signal: ctx.signal }).catch(() => ({ decision: 'deny' }));
+    if (r.decision !== 'allow') return { content: text(r.decision === 'timeout' ? 'Nobody answered the approval request in time; the action was not done.' : 'The user declined this action. It was not done.'), isError: true };
+  }
+  try { return { content: text(await tool.handler(c.input, ctx)), isError: false }; }
+  catch (e) { return { content: text('Error: ' + mask(e.message || String(e))), isError: true }; }
+}
+
+/**
+ * Run one turn. ctx: { source: 'chat' | 'voice' | 'routine' | 'peer', localOnly, peerName, model }.
+ * Resolves to the agent's final text. Progress goes out as 'chat' events.
+ */
+export async function send(conv, userText, ctx = {}) {
+  if (running.has(conv)) throw Object.assign(new Error('the agent is still working on the previous message here'), { status: 409 });
+  const ctl = new AbortController(); running.set(conv, ctl); ctx = { source: 'chat', ...ctx, signal: ctl.signal, conv };
+  const en = config.lang === 'en';
+  append(conv, { role: 'user', content: text(userText), source: ctx.source }); say(conv, { kind: 'user', text: userText, source: ctx.source }); emit('conversations');
+  const fail = (msg) => { append(conv, { role: 'note', kind: 'error', text: msg }); say(conv, { kind: 'error', text: msg }); return msg; };
+  try {
+    const t = providers.target(ctx.model);
+    if (!t) return fail(en ? 'No model provider is connected on this device. Connect one in Settings.' : 'לא מחובר ספק מודל במכשיר הזה. מחברים אותו בהגדרות.');
+    if (ctx.localOnly && !t.local && !cloudOk.has(conv)) {
+      const r = await policy.ask({ kind: 'cloud', conv, provider: t.label, model: t.model, source: ctx.source, text: String(userText).slice(0, 300) }, { signal: ctl.signal });
+      if (r.decision !== 'allow') return fail(en ? 'This task is marked local and was not sent to a cloud model.' : 'המשימה מסומנת כמקומית ולא נשלחה למודל בענן.');
+      cloudOk.add(conv);
+    }
+    const names = config.permissions.mode === 'scoped' ? available().filter((n) => config.permissions.scoped.tools.includes(n)) : available();
+    const tools = toolDefs(names), system = systemPrompt(userText, ctx);
+    let final = '';
+    for (let step = 0; step < MAX_STEPS; step++) {
+      if (ctl.signal.aborted) break;
+      let done = null, shown = '';
+      for await (const e of stream({ target: t, caps: t.caps, system, tools, messages: fit(history(conv), t.caps.ctxWindow), effortFields: {}, signal: ctl.signal, sessionId: conv })) {
+        if (e.type === 'text_delta') { shown += e.text; say(conv, { kind: 'delta', text: e.text }); }
+        else if (e.type === 'thinking') say(conv, { kind: 'status', text: 'thinking' });
+        else if (e.type === 'done') done = e;
+      }
+      if (!done) throw new Error('the model ended its answer without finishing it');
+      const content = done.content.filter((p) => p.type !== 'text' || p.text);
+      if (!content.length) { if (step === 0) throw Object.assign(new Error('empty'), { kind: 'empty' }); break; }
+      append(conv, { role: 'assistant', model: t.model, content });
+      const said = content.filter((p) => p.type === 'text').map((p) => p.text).join('\n'); if (said) { final = said; say(conv, { kind: 'assistant', text: said }); }
+      const calls = content.filter((p) => p.type === 'tool_use'); if (!calls.length) break;
+      for (const c of calls) {
+        let out;
+        if (ctl.signal.aborted) out = { content: text('Stopped by the user before this ran.'), isError: true };
+        else { say(conv, { kind: 'tool', id: c.id, name: c.name, input: c.input }); out = await callTool(conv, c, ctx); }
+        append(conv, { role: 'tool', id: c.id, name: c.name, isError: out.isError, content: out.content });
+        say(conv, { kind: 'tool_result', id: c.id, name: c.name, isError: out.isError, text: out.content[0].text.slice(0, 2000) });
+      }
+    }
+    return final;
+  } catch (e) {
+    if (ctl.signal.aborted || e.name === 'AbortError') return fail(en ? 'Stopped.' : 'נעצר.');
+    return fail(explain(e, en, providers.target()?.label));
+  } finally { running.delete(conv); say(conv, { kind: 'done' }); }
+}
+export const newConversation = () => 'c_' + uid(5);
