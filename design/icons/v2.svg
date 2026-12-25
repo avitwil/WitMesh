@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>WitMesh - three peers</title>
+  <defs>
+    <linearGradient id="tile" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="512" y2="512"><stop offset="0" stop-color="#2b2b2d"/><stop offset="1" stop-color="#0c0c0d"/></linearGradient>
+    <linearGradient id="steel" gradientUnits="userSpaceOnUse" x1="60" y1="60" x2="452" y2="452"><stop offset="0" stop-color="#f1f2f4"/><stop offset="0.5" stop-color="#b4b7bb"/><stop offset="1" stop-color="#8b8e93"/></linearGradient>
+    <linearGradient id="copper" gradientUnits="userSpaceOnUse" x1="120" y1="80" x2="392" y2="432"><stop offset="0" stop-color="#ff9d6b"/><stop offset="1" stop-color="#d9552b"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#tile)"/>
+  <rect x="4" y="4" width="504" height="504" rx="104" fill="none" stroke="#55585c" stroke-width="8"/>
+  <!-- direct links -->
+  <path d="M134 180H378L256 380Z" fill="none" stroke="url(#copper)" stroke-width="28" stroke-linejoin="round"/>
+  <!-- three small WitBox heads -->
+  <path d="M104 64L116 106M164 64L152 106" fill="none" stroke="url(#steel)" stroke-width="17" stroke-linecap="round"/>
+  <rect x="74" y="120" width="120" height="120" rx="34" fill="#141415" stroke="url(#steel)" stroke-width="28"/>
+  <circle cx="134" cy="180" r="29" fill="url(#copper)"/>
+  <path d="M348 64L360 106M408 64L396 106" fill="none" stroke="url(#steel)" stroke-width="17" stroke-linecap="round"/>
+  <rect x="318" y="120" width="120" height="120" rx="34" fill="#141415" stroke="url(#steel)" stroke-width="28"/>
+  <circle cx="378" cy="180" r="29" fill="url(#copper)"/>
+  <path d="M226 264L238 306M286 264L274 306" fill="none" stroke="url(#steel)" stroke-width="17" stroke-linecap="round"/>
+  <rect x="196" y="320" width="120" height="120" rx="34" fill="#141415" stroke="url(#steel)" stroke-width="28"/>
+  <circle cx="256" cy="380" r="29" fill="url(#copper)"/>
+</svg>

@@ -1,9 +1,11 @@
 // What the agent may do without asking, what it must ask about first, and what it may not do at all.
-//   mode full    — asks only before something that cannot be undone.
-//   mode partial — asks before deleting files, sending messages, payments, installing software, changing system settings.
-//   mode scoped  — only the tools, programs and folders the user chose; inside them it asks like "partial".
-//   osLevel user | admin | root — whether a command may run elevated. Elevation always asks, except in root
-//   ("dangerous mode"), where it follows the mode like any other action.
+// Three modes, and only the third is set permission by permission:
+//   basic  — a regular user. Asks before deleting files, sending messages, payments, installing software and changing
+//            system settings. Nothing runs as administrator.
+//   full   — asks only before something that cannot be undone. An administrator command (when this user has that
+//            right on the computer) asks each time.
+//   custom — the user's own choice: the level on the computer (user | admin | root, "dangerous mode"), which of the
+//            five kinds of action ask first, and optionally only some tools, programs and folders.
 // The decision is made here from what a tool call IS (its name and arguments), never from what the model says about it:
 // a model can add effects to a call (declare a payment), it cannot remove one.
 import path from 'node:path';
@@ -11,7 +13,15 @@ import os from 'node:os';
 import { config, DATA, WIN, uid, emit, bus } from './store.mjs';
 
 export const EFFECTS = ['delete', 'send', 'pay', 'install', 'system', 'irreversible'];
-const PARTIAL_ASKS = new Set(['delete', 'send', 'pay', 'install', 'system', 'irreversible', 'elevate']);
+export const ASKS = ['delete', 'send', 'pay', 'install', 'system'];
+export const MODES = ['basic', 'full', 'custom'];
+/** What a permissions object comes to: { mode, osLevel, asks: Set, tools, apps, folders } (an empty list = no limit). */
+export function effective(perms = config.permissions) {
+  const c = perms.custom || {};
+  if (perms.mode === 'full') return { mode: 'full', osLevel: perms.fullLevel === 'admin' ? 'admin' : 'user', asks: new Set(), tools: [], apps: [], folders: [] };
+  if (perms.mode === 'custom') return { mode: 'custom', osLevel: ['admin', 'root'].includes(c.osLevel) ? c.osLevel : 'user', asks: new Set(ASKS.filter((k) => c.ask?.[k] !== false)), tools: c.tools || [], apps: c.apps || [], folders: c.folders || [] };
+  return { mode: 'basic', osLevel: 'user', asks: new Set(ASKS), tools: [], apps: [], folders: [] };
+}
 
 // ---- reading a shell command ------------------------------------------------------------------------------------------
 // Heuristics, on purpose broad: a false "ask" costs the user one click, a missed one costs a file.
@@ -56,30 +66,34 @@ export function commandTouchesOwnData(command) {
  * → { action: 'allow' | 'ask' | 'deny', reason, effects: [] }
  */
 export function decide(call, perms = config.permissions) {
-  const fx = new Set(call.effects || []), list = [...fx];
+  const fx = new Set(call.effects || []), list = [...fx], e = effective(perms);
   if (call.ownData) return { action: 'deny', reason: 'own-data', effects: list };
   for (const p of call.paths || []) if (touchesOwnData(p)) return { action: 'deny', reason: 'own-data', effects: list };
   if (call.elevated || fx.has('elevate')) {
     fx.add('elevate');
-    if (perms.osLevel === 'user') return { action: 'deny', reason: 'os-level', effects: [...fx] };
+    if (e.osLevel === 'user') return { action: 'deny', reason: 'os-level', effects: [...fx] };
   }
-  if (perms.mode === 'scoped') {
-    const s = perms.scoped || {};
-    if (!(s.tools || []).includes(call.tool)) return { action: 'deny', reason: 'tool-not-chosen', effects: [...fx] };
-    const apps = (s.apps || []).map((a) => a.toLowerCase());
-    for (const prog of call.programs || []) if (!apps.includes(prog)) return { action: 'deny', reason: 'program-not-chosen:' + prog, effects: [...fx] };
-    if ((s.folders || []).length) for (const p of call.paths || []) if (!s.folders.some((f) => inside(p, f))) return { action: 'deny', reason: 'folder-not-chosen', effects: [...fx] };
+  if (e.tools.length && !e.tools.includes(call.tool)) return { action: 'deny', reason: 'tool-not-chosen', effects: [...fx] };
+  if (e.apps.length) { const apps = e.apps.map((a) => a.toLowerCase()); for (const prog of call.programs || []) if (!apps.includes(prog)) return { action: 'deny', reason: 'program-not-chosen:' + prog, effects: [...fx] }; }
+  if (e.folders.length) for (const p of call.paths || []) if (!e.folders.some((f) => inside(p, f))) return { action: 'deny', reason: 'folder-not-chosen', effects: [...fx] };
+  const ask = (reason) => ({ action: 'ask', reason, effects: [...fx] }), allow = { action: 'allow', reason: '', effects: [...fx] };
+  if (fx.has('elevate') && e.osLevel !== 'root') return ask('elevate');
+  if (e.mode === 'full') return fx.has('irreversible') ? ask('irreversible') : allow;
+  const hit = [...fx].find((x) => e.asks.has(x));
+  if (hit) return ask(hit);
+  if (fx.has('irreversible')) {
+    // in "custom", a kind of action the user chose not to be asked about is not asked about for being final either
+    const causes = ['delete', 'send', 'pay'].filter((x) => fx.has(x));
+    if (e.mode !== 'custom' || !causes.length) return ask('irreversible');
   }
-  if (fx.has('elevate') && perms.osLevel !== 'root') return { action: 'ask', reason: 'elevate', effects: [...fx] };
-  if (perms.mode === 'full') return fx.has('irreversible') ? { action: 'ask', reason: 'irreversible', effects: [...fx] } : { action: 'allow', reason: '', effects: [...fx] };
-  const hit = [...fx].find((e) => PARTIAL_ASKS.has(e));
-  return hit ? { action: 'ask', reason: hit, effects: [...fx] } : { action: 'allow', reason: '', effects: [...fx] };
+  return allow;
 }
 
 // ---- asking the user ---------------------------------------------------------------------------------------------------
 // An approval is answered only through the local interface (server.mjs, a signed-in page) — there is no tool for it.
 const pending = new Map();
-export const pendingApprovals = () => [...pending.values()].map(({ resolve, timer, ...a }) => a);
+// `secret` is for the code that asked (e.g. a code to check later); the interface never sees it
+export const pendingApprovals = () => [...pending.values()].map(({ resolve, timer, secret, ...a }) => a);
 export function ask(card, { timeoutMs = 10 * 60000, signal } = {}) {
   return new Promise((resolve) => {
     const id = 'a_' + uid(6), done = (decision, extra) => { if (!pending.has(id)) return; clearTimeout(a.timer); pending.delete(id); emit('approvals'); resolve({ decision, ...extra }); };

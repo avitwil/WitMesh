@@ -33,27 +33,30 @@ async function setup() {
   load(); if (config.setupDone && !flag('force')) { console.error('Already set up. Permissions are changed in the app (it checks that it is you).'); process.exit(1); }
   if (config.setupDone) { console.error('--force does not change a device that is set up.'); process.exit(1); }
   const plat = await import('../core/platform.mjs'), { ROLES } = await import('../core/memory.mjs');
-  const priv = plat.privileges(), ent = plat.enterprise(), role = flag('role', 'personal'), level = flag('level', 'user'), mode = flag('mode', 'partial'), kind = flag('kind', 'desktop');
+  const priv = plat.privileges(), ent = plat.enterprise(), role = flag('role', 'personal'), level = flag('level', 'user'), mode = { partial: 'basic', scoped: 'custom' }[flag('mode', 'basic')] || flag('mode', 'basic'), kind = flag('kind', 'desktop');
   if (ent.managed) {
     console.error(`WARNING: this computer looks like it belongs to an organisation (${ent.signs.join(', ')}). An agent that works on it can reach the organisation's data. Install only if you are allowed to.`);
     if (!priv.canAdmin) { console.error('Only an administrator can install WitMesh on an organisation computer.'); process.exit(2); }
     if (!flag('i-am-allowed')) { console.error('To continue, run again with --i-am-allowed'); process.exit(2); }
   }
   if (!ROLES[role]) { console.error('role must be one of: ' + Object.keys(ROLES).join(', ')); process.exit(1); }
+  if (!['basic', 'full', 'custom'].includes(mode)) { console.error('mode must be one of: basic, full, custom'); process.exit(1); }
   if (!plat.levelAllowed(level, priv)) { console.error(`This user does not have the "${level}" level on this computer.`); process.exit(2); }
   if (level === 'root') console.error('Dangerous mode: the agent may run commands as administrator.');
   Object.assign(config.device, { role, kind: kind === 'server' ? 'server' : 'desktop', name: String(flag('name', config.device.name)) });
-  Object.assign(config.permissions, { osLevel: level, mode: ['full', 'partial', 'scoped'].includes(mode) ? mode : 'partial', changedAt: Date.now() });
+  const { cleanPermissions } = await import('../core/control.mjs');
+  // a level other than "user" is a permission chosen on its own: that is the "custom" mode
+  config.permissions = { ...cleanPermissions({ mode: level !== 'user' && mode === 'basic' ? 'custom' : mode, custom: { ...config.permissions.custom, osLevel: level } }, priv), changedAt: Date.now() };
   if (config.device.kind === 'server') config.inbound.tasks = 'allow';
   if (flag('mesh')) config.mesh.enabled = true;
   config.lang = flag('lang', 'he') === 'en' ? 'en' : 'he'; config.setupDone = true; save();
-  console.log(`Set up: ${config.device.name}, role ${role}, ${config.device.kind}, level ${level}, approvals ${config.permissions.mode}.`);
+  console.log(`Set up: ${config.device.name}, role ${role}, ${config.device.kind}, permissions ${config.permissions.mode}.`);
 }
 function service() {
   const node = process.execPath, script = path.join(ROOT, 'bin', 'witmesh.mjs');
   if (WIN) { // starts when the user signs in, as the user (never as SYSTEM)
     const r = args[0] === 'remove' ? spawnSync('schtasks', ['/Delete', '/TN', 'WitMesh', '/F'], { stdio: 'inherit' })
-      : spawnSync('schtasks', ['/Create', '/TN', 'WitMesh', '/SC', 'ONLOGON', '/RL', 'LIMITED', '/F', '/TR', `"${node}" "${script}" start`], { stdio: 'inherit' });
+      : spawnSync('schtasks', ['/Create', '/TN', 'WitMesh', '/SC', 'ONLOGON', '/RL', 'LIMITED', '/F', '/TR', process.versions.electron ? `"${node}" --background` : `"${node}" "${script}" start`], { stdio: 'inherit' });
     process.exit(r.status || 0);
   }
   const dir = path.join(os.homedir(), '.config', 'systemd', 'user'), unit = path.join(dir, 'witmesh.service');
@@ -63,8 +66,8 @@ function service() {
   spawnSync('systemctl', ['--user', 'daemon-reload'], { stdio: 'inherit' }); spawnSync('systemctl', ['--user', 'enable', '--now', 'witmesh'], { stdio: 'inherit' });
 }
 function status() { load(); let up = false; try { up = !!fs.readFileSync(urlFile(), 'utf8'); } catch {}
-  console.log(JSON.stringify({ version: VERSION, running: up, data: DATA, device: config.device, permissions: { osLevel: config.permissions.osLevel, mode: config.permissions.mode }, provider: config.provider ? { id: config.provider.id, model: config.provider.model } : null, mesh: config.mesh.enabled, peers: Object.values(config.peers).map((p) => ({ name: p.name, trusted: !!p.trusted })) }, null, 1)); }
+  console.log(JSON.stringify({ version: VERSION, running: up, data: DATA, device: config.device, permissions: { mode: config.permissions.mode }, accounts: config.accounts.map((a) => a.provider), models: config.models, mesh: config.mesh.enabled, peers: Object.values(config.peers).map((p) => ({ name: p.name, trusted: !!p.trusted })) }, null, 1)); }
 
 const cmds = { start, open, setup, service, status, version: () => console.log(VERSION),
-  help: () => console.log('witmesh start | open [--print] | status | setup --role <role> [--kind desktop|server] [--level user|admin|root] [--mode full|partial|scoped] [--mesh] | service install|remove') };
+  help: () => console.log('witmesh start | open [--print] | status | setup --role <role> [--kind desktop|server] [--mode basic|full|custom] [--level user|admin|root] [--mesh] | service install|remove') };
 await (cmds[cmd] || cmds.help)();

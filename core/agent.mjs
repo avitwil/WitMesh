@@ -9,6 +9,7 @@ import { stream } from './engine/wire.mjs';
 import { UNTRUSTED_RULE } from './engine/untrusted.mjs';
 import { explain, mask } from './engine/errors.mjs';
 import * as providers from './providers.mjs';
+import * as claudecode from './claudecode.mjs';
 import * as policy from './policy.mjs';
 import * as memory from './memory.mjs';
 import * as plat from './platform.mjs';
@@ -52,8 +53,10 @@ function fit(messages, ctxWindow) {
 }
 
 function systemPrompt(text, ctx) {
-  const p = config.permissions, d = config.device, pd = plat.describe(), role = memory.ROLES[d.role] || memory.ROLES.personal, mem = memory.brief(text);
-  const modeLine = { full: 'You may act freely; the system asks the user before anything that cannot be undone.', partial: 'The system asks the user before you delete files, send messages, pay, install software or change system settings.', scoped: 'You have only the tools, programs and folders the user chose.' }[p.mode];
+  const p = policy.effective(), d = config.device, pd = plat.describe(), role = memory.ROLES[d.role] || memory.ROLES.personal, mem = memory.brief(text);
+  const asks = [...p.asks].map((k) => ({ delete: 'delete files', send: 'send messages', pay: 'pay', install: 'install software', system: 'change system settings' }[k]));
+  const modeLine = p.mode === 'full' ? 'You may act freely; the system asks the user before anything that cannot be undone.'
+    : (asks.length ? `The system asks the user before you ${asks.join(', ')}.` : 'The system asks the user only before an action that cannot be undone.') + (p.tools.length || p.apps.length || p.folders.length ? ' You have only the tools, programs and folders the user chose.' : '');
   return [
     `You are WitMesh, an AI agent installed on the user's own computer "${d.name}" (${pd.os} ${pd.release}, ${pd.arch}). You work directly on this computer for its user — files, programs, the browser — not in a sandbox. Your role on this device: ${role.en}.`,
     `Today is ${new Date().toString()}. Home folder: ${pd.home}. Shell: ${pd.shell}. Answer in the language the user writes in (Hebrew or English); be brief and concrete.`,
@@ -63,7 +66,7 @@ function systemPrompt(text, ctx) {
     '- Prefer actions that can be undone (file_delete without permanent; file_write keeps a backup).',
     UNTRUSTED_RULE,
     '- Memory: save lasting facts about the user with memory_save (scope "user") and facts about this computer with scope "device". Look things up with memory_search before asking the user something they may have said before.',
-    ctx.source === 'peer' ? `- This request came from the user's other device "${ctx.peerName}". Do the work and report the result; ask nothing back.` : '',
+    ctx.source === 'peer' ? `- This request came from ${ctx.peerName === 'WitBox' ? "the user's WitBox server" : `the user's other device "${ctx.peerName}"`}. Do the work and report the result; ask nothing back.` : '',
     ctx.source === 'routine' ? '- This is a scheduled task running without the user present. Do it and report briefly.' : '',
     ctx.source === 'voice' ? '- The user is speaking and will hear your answer read aloud: short sentences, no lists, tables or code unless asked.' : '',
     mem ? `\nFrom memory (may be relevant):\n${mem}` : '',
@@ -106,43 +109,78 @@ export async function send(conv, userText, ctx = {}) {
   const en = config.lang === 'en';
   append(conv, { role: 'user', content: text(userText), source: ctx.source }); say(conv, { kind: 'user', text: userText, source: ctx.source }); emit('conversations');
   const fail = (msg) => { append(conv, { role: 'note', kind: 'error', text: msg }); say(conv, { kind: 'error', text: msg }); return msg; };
+  let label = '';
   try {
-    const t = providers.target(ctx.model);
-    if (!t) return fail(en ? 'No model provider is connected on this device. Connect one in Settings.' : 'לא מחובר ספק מודל במכשיר הזה. מחברים אותו בהגדרות.');
-    if (ctx.localOnly && !t.local && !cloudOk.has(conv)) {
-      const r = await policy.ask({ kind: 'cloud', conv, provider: t.label, model: t.model, source: ctx.source, text: String(userText).slice(0, 300) }, { signal: ctl.signal });
-      if (r.decision !== 'allow') return fail(en ? 'This task is marked local and was not sent to a cloud model.' : 'המשימה מסומנת כמקומית ולא נשלחה למודל בענן.');
-      cloudOk.add(conv);
-    }
-    const names = config.permissions.mode === 'scoped' ? available().filter((n) => config.permissions.scoped.tools.includes(n)) : available();
+    const pick = await providers.choose(userText, ctx), order = [pick.ref, ...pick.alternates].filter(Boolean);
+    if (!order.length || !providers.target(order[0])) return fail(en ? 'No model provider is connected on this device. Connect one in Settings.' : 'לא מחובר ספק מודל במכשיר הזה. מחברים אותו בהגדרות.');
+    const e = policy.effective(), names = e.tools.length ? available().filter((n) => e.tools.includes(n)) : available();
     const tools = toolDefs(names), system = systemPrompt(userText, ctx);
-    let final = '';
-    for (let step = 0; step < MAX_STEPS; step++) {
-      if (ctl.signal.aborted) break;
-      let done = null, shown = '';
-      for await (const e of stream({ target: t, caps: t.caps, system, tools, messages: fit(history(conv), t.caps.ctxWindow), effortFields: {}, signal: ctl.signal, sessionId: conv })) {
-        if (e.type === 'text_delta') { shown += e.text; say(conv, { kind: 'delta', text: e.text }); }
-        else if (e.type === 'thinking') say(conv, { kind: 'status', text: 'thinking' });
-        else if (e.type === 'done') done = e;
+    for (let i = 0; i < order.length; i++) {
+      const t = providers.target(order[i]), did = { any: false }; label = t.label;
+      if (ctx.localOnly && !t.local && !cloudOk.has(conv)) {
+        const r = await policy.ask({ kind: 'cloud', conv, provider: t.label, model: t.model, source: ctx.source, text: String(userText).slice(0, 300) }, { signal: ctl.signal });
+        if (r.decision !== 'allow') return fail(en ? 'This task is marked local and was not sent to a cloud model.' : 'המשימה מסומנת כמקומית ולא נשלחה למודל בענן.');
+        cloudOk.add(conv);
       }
-      if (!done) throw new Error('the model ended its answer without finishing it');
-      const content = done.content.filter((p) => p.type !== 'text' || p.text);
-      if (!content.length) { if (step === 0) throw Object.assign(new Error('empty'), { kind: 'empty' }); break; }
-      append(conv, { role: 'assistant', model: t.model, content });
-      const said = content.filter((p) => p.type === 'text').map((p) => p.text).join('\n'); if (said) { final = said; say(conv, { kind: 'assistant', text: said }); }
-      const calls = content.filter((p) => p.type === 'tool_use'); if (!calls.length) break;
-      for (const c of calls) {
-        let out;
-        if (ctl.signal.aborted) out = { content: text('Stopped by the user before this ran.'), isError: true };
-        else { say(conv, { kind: 'tool', id: c.id, name: c.name, input: c.input }); out = await callTool(conv, c, ctx); }
-        append(conv, { role: 'tool', id: c.id, name: c.name, isError: out.isError, content: out.content });
-        say(conv, { kind: 'tool_result', id: c.id, name: c.name, isError: out.isError, text: out.content[0].text.slice(0, 2000) });
+      say(conv, { kind: 'model', text: `${t.label} · ${t.model}`, why: pick.why });
+      try { return await runOn(t, { conv, userText, ctx, ctl, tools, system, did }); }
+      catch (err) {
+        // the chosen model failed before it did anything (an empty answer, a used-up quota, an outage): the next best one is tried
+        if (did.any || i === order.length - 1 || ctl.signal.aborted || err.name === 'AbortError') throw err;
+        say(conv, { kind: 'status', text: 'switching' });
       }
     }
-    return final;
+    return '';
   } catch (e) {
     if (ctl.signal.aborted || e.name === 'AbortError') return fail(en ? 'Stopped.' : 'נעצר.');
-    return fail(explain(e, en, providers.target()?.label));
+    return fail(explain(e, en, label));
   } finally { running.delete(conv); say(conv, { kind: 'done' }); }
+}
+
+/** The turn on one model. did.any becomes true once anything was written to the conversation. */
+async function runOn(t, { conv, userText, ctx, ctl, tools, system, did }) {
+  let final = '';
+  if (t.provider === claudecode.ID) {
+    // through the official Claude Code and the account signed in there: it asks for our tools, and each one still goes
+    // through callTool (permissions, approvals) here
+    const stopped = { content: text('Stopped by the user before this ran.'), isError: true };
+    return await claudecode.run({ conv, prompt: userText, system, tools, model: t.model, signal: ctl.signal,
+      priorCount: history(conv).length - 1, count: () => history(conv).length, transcript: () => fit(history(conv).slice(0, -1), 60000),
+      onDelta: (x) => say(conv, { kind: 'delta', text: x }),
+      onText: (x) => { did.any = true; append(conv, { role: 'assistant', model: t.model, content: text(x) }); say(conv, { kind: 'assistant', text: x }); },
+      onTool: async (name, input) => {
+        did.any = true;
+        const c = { id: 'cc_' + uid(6), name, input };
+        append(conv, { role: 'assistant', model: t.model, content: [{ type: 'tool_use', ...c }] }); say(conv, { kind: 'tool', ...c });
+        const out = ctl.signal.aborted ? stopped : await callTool(conv, c, ctx);
+        append(conv, { role: 'tool', id: c.id, name, isError: out.isError, content: out.content });
+        say(conv, { kind: 'tool_result', id: c.id, name, isError: out.isError, text: out.content[0].text.slice(0, 2000) });
+        return out;
+      } });
+  }
+  for (let step = 0; step < MAX_STEPS; step++) {
+    if (ctl.signal.aborted) break;
+    let done = null;
+    for await (const e of stream({ target: t, caps: t.caps, system, tools, messages: fit(history(conv), t.caps.ctxWindow), effortFields: {}, signal: ctl.signal, sessionId: conv })) {
+      if (e.type === 'text_delta') say(conv, { kind: 'delta', text: e.text });
+      else if (e.type === 'thinking') say(conv, { kind: 'status', text: 'thinking' });
+      else if (e.type === 'done') done = e;
+    }
+    if (!done) throw new Error('the model ended its answer without finishing it');
+    const content = done.content.filter((p) => p.type !== 'text' || p.text);
+    if (!content.length) { if (step === 0) throw Object.assign(new Error('empty'), { kind: 'empty' }); break; }
+    did.any = true;
+    append(conv, { role: 'assistant', model: t.model, content });
+    const said = content.filter((p) => p.type === 'text').map((p) => p.text).join('\n'); if (said) { final = said; say(conv, { kind: 'assistant', text: said }); }
+    const calls = content.filter((p) => p.type === 'tool_use'); if (!calls.length) break;
+    for (const c of calls) {
+      let out;
+      if (ctl.signal.aborted) out = { content: text('Stopped by the user before this ran.'), isError: true };
+      else { say(conv, { kind: 'tool', id: c.id, name: c.name, input: c.input }); out = await callTool(conv, c, ctx); }
+      append(conv, { role: 'tool', id: c.id, name: c.name, isError: out.isError, content: out.content });
+      say(conv, { kind: 'tool_result', id: c.id, name: c.name, isError: out.isError, text: out.content[0].text.slice(0, 2000) });
+    }
+  }
+  return final;
 }
 export const newConversation = () => 'c_' + uid(5);

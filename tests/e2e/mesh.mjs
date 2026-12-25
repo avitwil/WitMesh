@@ -190,13 +190,13 @@ try {
   const t4 = await B.turn('ask box'); check('the server takes work from a joined device (its setting: allowed)', /box did the job/.test((await t4.done()).at(-1).text) && st.config.inbound.tasks === 'allow');
 
   say('changing permissions with more than one device: a code AND a yes from another device');
-  check('the computer password alone is not enough', (await B.api('/api/permissions', { mode: 'full', auth: { method: 'password', password: PW } })).status === 403);
-  check('a wrong code is refused', (await B.api('/api/permissions', { mode: 'full', auth: { code: '123456' } })).code === 'code');
-  let ch = B.api('/api/permissions', { mode: 'full', auth: { code: code() } }); let ap = await Promise.race([A.approval('peer-approval'), S.approval('peer-approval')]);
-  check('another device is asked, and told what changes', /approvals: full/.test(ap.summary) && ap.peerName === 'laptop');
+  check('the computer password alone is not enough', (await B.api('/api/permissions', { permissions: { mode: 'full' }, auth: { method: 'password', password: PW } })).status === 403);
+  check('a wrong code is refused', (await B.api('/api/permissions', { permissions: { mode: 'full' }, auth: { code: '123456' } })).code === 'code');
+  let ch = B.api('/api/permissions', { permissions: { mode: 'full' }, auth: { code: code() } }); let ap = await Promise.race([A.approval('peer-approval'), S.approval('peer-approval')]);
+  check('another device is asked, and told what changes', /permissions: full/.test(ap.summary) && ap.peerName === 'laptop');
   for (const d of [A, S]) for (const x of (await d.state()).approvals.filter((y) => y.kind === 'peer-approval')) await d.answer(x.id, 'deny');
-  check('declined there: nothing changed', (await ch).status === 403 && (await B.state()).config.permissions.mode === 'partial');
-  ch = B.api('/api/permissions', { mode: 'full', auth: { code: code() } }); await A.answer((await A.approval('peer-approval')).id); 
+  check('declined there: nothing changed', (await ch).status === 403 && (await B.state()).config.permissions.mode === 'basic');
+  ch = B.api('/api/permissions', { permissions: { mode: 'full' }, auth: { code: code() } }); await A.answer((await A.approval('peer-approval')).id); 
   check('approved there: changed', (await ch).ok === true && (await B.state()).config.permissions.mode === 'full');
   for (const x of (await S.state()).approvals) await S.answer(x.id, 'deny');
 

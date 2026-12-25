@@ -24,11 +24,15 @@ import * as policy from './policy.mjs';
 export const PROTO = 1, PORT = 8765;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const hello = () => ({ proto: PROTO, version: VERSION, deviceId: config.device.id, name: config.device.name, role: config.device.role, kind: config.device.kind, os: config.device.os, caps: ['memory', 'task', 'approve'] });
-const hashOf = (key, text) => crypto.createHash('sha256').update(key + '\n' + String(text).trim().replace(/\s+/g, ' ').toLowerCase()).digest('hex').slice(0, 24);
+export const hashOf = (key, text) => crypto.createHash('sha256').update(key + '\n' + String(text).trim().replace(/\s+/g, ' ').toLowerCase()).digest('hex').slice(0, 24);
 
 // ---- transport: the sidecar. Tests put a stand-in here. ------------------------------------------------------------------
 // { status() → { state, authUrl, self }, peers() → [{ node, name, addr, os, online }], request(addr, method, path, body) → { status, json } }
 let transport = null, sidecar = null;
+// The link to a WitBox server (witbox.mjs) takes part in memory like one more device: { linked(), query, release, decision }.
+let serverLink = null;
+export const setServerLink = (l) => { serverLink = l; };
+const SERVER = { id: 'witbox', name: 'WitBox', server: true };
 export const setTransport = (t) => { transport = t; };
 export const sidecarSecret = crypto.randomBytes(24).toString('hex');
 const binary = () => path.join(ROOT, 'net', 'bin', `witmesh-net-${WIN ? 'windows' : 'linux'}-${process.arch === 'arm64' ? 'arm64' : 'amd64'}${WIN ? '.exe' : ''}`);
@@ -125,7 +129,8 @@ async function takeFrom(peer, ans, ctx, out) {
   out.held += held.length;
   const a = await policy.ask({ kind: 'memory-release', peerName: peer.name, peer: peer.id, items: held.map((h) => ({ key: h.key, topics: h.topics, why: h.why })), conv: ctx?.conv }, { signal: ctx?.signal, timeoutMs: 5 * 60000 });
   if (a.decision !== 'allow') return;
-  const rel = await peerCall(peer.id, 'POST', '/mesh/v1/memory/release', { ticket: ans.ticket, ids: held.map((h) => h.id) }).catch(() => null);
+  const body = { ticket: ans.ticket, ids: held.map((h) => h.id) };
+  const rel = await (peer.server ? serverLink.release(body) : peerCall(peer.id, 'POST', '/mesh/v1/memory/release', body)).catch(() => null);
   if (!rel) return;
   out.released += rel.items.length;
   const r2 = memory.takeIn(rel.items, peer); out.adopted.push(...r2.adopted); out.conflicts.push(...r2.conflicts);
@@ -133,22 +138,28 @@ async function takeFrom(peer, ans, ctx, out) {
 /** "Check with the others": ask every reachable trusted device what it knows about q (or exact keys). */
 export async function askPeersMemory(q, ctx, keys = []) {
   const out = { adopted: [], conflicts: [], held: 0, released: 0, asked: 0 };
-  if (config.device.kind === 'server' || !transport) return out;
-  await discover().catch(() => {});
-  for (const peer of reachable()) {
-    const ans = await peerCall(peer.id, 'POST', '/mesh/v1/memory/query', { role: config.device.role, q, keys }, 15000).catch(() => null);
-    if (!ans) continue; out.asked++;
-    await takeFrom(peer, ans, ctx, out);
+  if (config.device.kind !== 'server' && transport) {
+    await discover().catch(() => {});
+    for (const peer of reachable()) {
+      const ans = await peerCall(peer.id, 'POST', '/mesh/v1/memory/query', { role: config.device.role, q, keys }, 15000).catch(() => null);
+      if (!ans) continue; out.asked++;
+      await takeFrom(peer, ans, ctx, out);
+    }
+  }
+  if (serverLink?.linked()) { // the WitBox server this device is linked to: asked like a device, never synchronised
+    const ans = await serverLink.query({ role: config.device.role, q, keys }).catch(() => null);
+    if (ans) { out.asked++; out.notes = ans.notes || []; await takeFrom(SERVER, ans, ctx, out); }
   }
   return out;
 }
 /** After saving a user-scope item here: does another device hold a different answer for the same key? */
 export async function checkKey(item) {
-  if (config.device.kind === 'server' || !transport) return { conflicts: [] };
-  await discover().catch(() => {});
-  const conflicts = [];
-  for (const peer of reachable()) {
-    const ans = await peerCall(peer.id, 'POST', '/mesh/v1/memory/query', { role: config.device.role, q: '', keys: [item.key] }, 15000).catch(() => null);
+  const conflicts = [], peers = [];
+  if (config.device.kind !== 'server' && transport) { await discover().catch(() => {}); peers.push(...reachable()); }
+  if (serverLink?.linked()) peers.push(SERVER);
+  for (const peer of peers) {
+    const q = { role: config.device.role, q: '', keys: [item.key] };
+    const ans = await (peer.server ? serverLink.query(q) : peerCall(peer.id, 'POST', '/mesh/v1/memory/query', q, 15000)).catch(() => null);
     if (!ans) continue;
     for (const r of ans.items) if (r.key === item.key && hashOf(r.key, r.text) !== hashOf(item.key, item.text)) conflicts.push(memory.raise(item, r, peer));
     for (const h of ans.held || []) if (h.key === item.key && h.hash !== hashOf(item.key, item.text)) conflicts.push(memory.raise(item, { text: '', at: h.at, device: peer.id, deviceName: peer.name, hidden: true }, peer));
@@ -167,6 +178,7 @@ export async function resolveConflict(id, choice, text) {
   const item = memory.resolve(id, choice, text), body = { item: memory.pub(item) };
   (config.outbox ||= []).push(...trustedPeers().map((p) => ({ peer: p.id, path: '/mesh/v1/memory/decision', body }))); save();
   await flushOutbox().catch(() => {});
+  if (serverLink?.linked()) serverLink.decision(body).catch(() => {}); // the server tells the other linked devices
   return { item, pending: (config.outbox || []).filter((o) => o.body.item?.key === item.key).map((o) => o.peer) };
 }
 

@@ -46,32 +46,58 @@ const DEFAULTS = () => ({
   setupDone: false,
   lang: 'he',
   device: { id: 'd_' + uid(8), name: os.hostname(), role: 'personal', kind: 'desktop', os: WIN ? 'windows' : 'linux', createdAt: Date.now() },
-  // osLevel: user | admin | root ("dangerous mode"). mode: full | partial | scoped (policy.mjs).
-  permissions: { osLevel: 'user', mode: 'partial', scoped: { tools: [], apps: [], folders: [] }, changedAt: 0 },
+  // mode: basic | full | custom (policy.mjs). Only in "custom" is each permission chosen on its own.
+  permissions: { mode: 'basic', fullLevel: 'user', custom: { osLevel: 'user', ask: { delete: true, send: true, pay: true, install: true, system: true }, tools: [], apps: [], folders: [] }, changedAt: 0 },
   // what other devices of the same owner may ask of this one
   inbound: { memory: true, tasks: 'ask' /* ask | allow | deny */ },
-  provider: null, // { id, model, baseUrl, apiMode, keySealed, local }
+  // the model accounts connected ON THIS DEVICE (providers.mjs): [{ id, provider, name, baseUrl, apiMode, local, keySealed, models, on }]
+  accounts: [],
+  // mode auto: each request goes to the model that suits it best, out of the switched-on models of every account.
+  // mode manual: always `current` ("<account id>:<model>").
+  models: { mode: 'auto', current: '' },
+  // the link to a WitBox server (witbox.mjs). Made only after the user said yes.
+  witbox: { linked: false, serverId: '', name: '', socket: '', url: '', keySealed: null, linkId: '', linkedAt: 0, declined: [] },
   security: { totpSealed: null, totpConfirmed: false, revoked: [] },
   peers: {},      // deviceId -> { name, role, kind, os, node, addr, trusted, firstSeen, lastSeen }
   mesh: { enabled: false },
-  voice: { lang: 'he-IL', speak: true },
+  voice: { speak: true },
   ui: { port: 7717 },
 });
 export let config = DEFAULTS();
 const merge = (base, over) => { for (const [k, v] of Object.entries(over || {})) base[k] = v && typeof v === 'object' && !Array.isArray(v) && base[k] && typeof base[k] === 'object' && !Array.isArray(base[k]) ? merge(base[k], v) : v; return base; };
 export function load() {
   ensureData();
-  config = merge(DEFAULTS(), readJson(fileOf('config.json'), {}));
+  const raw = readJson(fileOf('config.json'), {});
+  config = merge(DEFAULTS(), raw);
+  if (migrate(raw)) save();
   if (!fs.existsSync(fileOf('config.json'))) save();
   return config;
+}
+// A configuration written by an earlier version: three approval modes plus a separate level, and one provider.
+export function migrate(raw) {
+  let changed = false; const p = raw.permissions;
+  if (p && ['partial', 'scoped'].includes(p.mode) || (p && p.mode === 'full' && p.osLevel)) {
+    const lvl = p.osLevel || 'user', sc = p.scoped || {}, all = { delete: true, send: true, pay: true, install: true, system: true };
+    const custom = { osLevel: lvl, ask: all, tools: p.mode === 'scoped' ? sc.tools || [] : [], apps: p.mode === 'scoped' ? sc.apps || [] : [], folders: p.mode === 'scoped' ? sc.folders || [] : [] };
+    const mode = p.mode === 'partial' && lvl === 'user' ? 'basic' : p.mode === 'full' && lvl !== 'root' ? 'full' : 'custom';
+    config.permissions = { mode, fullLevel: lvl === 'root' ? 'admin' : lvl, custom, changedAt: p.changedAt || 0 }; changed = true;
+  }
+  if (raw.provider && raw.provider.id) {
+    const o = raw.provider, id = 'a_' + uid(4);
+    config.accounts = [...(raw.accounts || []), { id, provider: o.id, name: '', baseUrl: o.baseUrl || '', apiMode: o.apiMode || '', local: !!o.local, keySealed: o.keySealed || null, models: o.models || [o.model].filter(Boolean), on: [o.model].filter(Boolean), connectedAt: o.connectedAt || Date.now() }];
+    config.models = { mode: 'manual', current: id + ':' + (o.model || '') }; changed = true;
+  }
+  if ('provider' in config) { delete config.provider; changed = changed || 'provider' in raw; }
+  return changed;
 }
 export function save() { writeAtomic(fileOf('config.json'), JSON.stringify(config, null, 1)); emit('config'); }
 
 /** What the user interface may see of the configuration: no sealed values. */
 export function publicConfig() {
-  const { security, provider, ...rest } = config;
+  const { security, accounts, witbox, ...rest } = config;
   return { ...rest,
-    provider: provider ? { id: provider.id, model: provider.model, baseUrl: provider.baseUrl, local: !!provider.local, hasKey: !!provider.keySealed } : null,
+    accounts: accounts.map((a) => ({ id: a.id, kind: a.provider, name: a.name || '', baseUrl: a.baseUrl, local: !!a.local, hasKey: !!a.keySealed, models: a.models || [], on: a.on || [] })),
+    witbox: { linked: !!witbox.linked, serverId: witbox.serverId, name: witbox.name, url: witbox.url, linkedAt: witbox.linkedAt, viaSocket: !!witbox.socket },
     security: { totp: !!security.totpSealed && security.totpConfirmed, revoked: security.revoked } };
 }
 export const trustedPeers = () => Object.entries(config.peers).filter(([id, p]) => p.trusted && !isRevoked(id, p.node)).map(([id, p]) => ({ id, ...p }));

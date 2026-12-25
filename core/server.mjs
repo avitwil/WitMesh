@@ -16,12 +16,18 @@ import * as agent from './agent.mjs';
 import * as memory from './memory.mjs';
 import * as routines from './routines.mjs';
 import * as providers from './providers.mjs';
+import * as claudecode from './claudecode.mjs';
 import * as mesh from './mesh.mjs';
 import * as totp from './totp.mjs';
+import * as control from './control.mjs';
+import * as voice from './voice.mjs';
+import * as witbox from './witbox.mjs';
+import { authorizeChange } from './control.mjs';
+export { authorizeChange };
 import { TOOLS } from './tools/index.mjs';
 
 const UI = path.join(ROOT, 'ui');
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json' };
+const MIME = { '.png': 'image/png', '.ico': 'image/x-icon', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json' };
 export function token() {
   const f = fileOf('ui.token');
   if (!fs.existsSync(f)) fs.writeFileSync(f, crypto.randomBytes(24).toString('base64url'), { mode: 0o600 });
@@ -32,54 +38,19 @@ const json = (res, status, obj) => { res.writeHead(status, { 'content-type': 'ap
 const readBody = (req, max = 30e6) => new Promise((resolve, reject) => { const chunks = []; let n = 0; req.on('data', (c) => { n += c.length; if (n > max) { reject(Object.assign(new Error('too large'), { status: 413 })); req.destroy(); } else chunks.push(c); }); req.on('end', () => resolve(Buffer.concat(chunks))); req.on('error', reject); });
 const fail = (status, message, extra) => Object.assign(new Error(message), { status, ...extra });
 
-// ---- "only the user changes permissions" -----------------------------------------------------------------------------------
-// One device: the computer's password or fingerprint. More than one: a code from the authenticator app AND a yes from
-// another joined device. The agent has no tool that reaches this, does not know the password and cannot press "allow"
-// on another device.
-const tries = { n: 0, until: 0 };
-export async function authorizeChange(auth = {}, summary = '', { peerOk = true } = {}) {
-  if (Date.now() < tries.until) throw fail(429, 'too many wrong attempts; wait a few minutes');
-  const wrong = (m, code) => { if (++tries.n >= 5) { tries.n = 0; tries.until = Date.now() + 5 * 60000; } return fail(403, m, { code }); };
-  const many = trustedPeers().length > 0;
-  if (many && config.security.totpConfirmed) { if (!totp.verify(mesh.totpSecret(), auth.code)) throw wrong('the authenticator code is not right', 'code'); }
-  else { const r = await plat.osAuth({ method: auth.method === 'biometric' ? 'biometric' : 'password', password: auth.password, reason: 'WitMesh: ' + summary }); if (!r.ok) throw wrong(r.why === 'not-available' ? 'this way of checking is not available on this computer' : 'the computer did not accept the password', 'os'); }
-  tries.n = 0;
-  if (many && peerOk) { const r = await mesh.peerApproval('permissions', summary); if (!r.ok) throw fail(403, r.by ? `declined on ${r.by}` : 'no other device approved', { code: 'peer' }); return { by: r.by }; }
-  return {};
-}
-
-// ---- speech to text, on this computer ---------------------------------------------------------------------------------------
-function whisper() {
-  const bin = plat.which('whisper-cli') || plat.which('whisper-cpp'); if (!bin || !plat.which('ffmpeg')) return null;
-  const dir = path.join(DATA, 'models'); let model = process.env.WITMESH_WHISPER_MODEL || '';
-  if (!model) try { model = fs.readdirSync(dir).filter((f) => /^ggml-.*\.bin$/.test(f)).map((f) => path.join(dir, f))[0] || ''; } catch {}
-  return model && fs.existsSync(model) ? { bin, model } : null;
-}
-async function transcribe(audio, lang) {
-  const w = whisper(); if (!w) throw fail(501, 'no local speech recognition on this computer');
-  const base = path.join(os.tmpdir(), 'wm-' + uid(6)), src = base + '.in', wav = base + '.wav';
-  fs.writeFileSync(src, audio, { mode: 0o600 });
-  try {
-    const c = await plat.run('ffmpeg', ['-y', '-loglevel', 'error', '-i', src, '-ar', '16000', '-ac', '1', wav], { timeout: 30000 });
-    if (c.code !== 0) throw fail(400, 'the recording could not be read');
-    const r = await plat.run(w.bin, ['-m', w.model, '-l', (lang || 'he').slice(0, 2), '-nt', '-np', '-f', wav], { timeout: 120000, stderr: false });
-    if (r.code !== 0) throw fail(500, 'speech recognition failed');
-    return r.out.replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim();
-  } finally { for (const f of [src, wav]) try { fs.unlinkSync(f); } catch {} }
-}
-
 // ---- the app's API ------------------------------------------------------------------------------------------------------------
 let meshPort = 0;
 async function fullState() {
-  const priv = plat.privileges();
-  return { version: VERSION, config: publicConfig(), privileges: priv, levels: { user: true, admin: plat.levelAllowed('admin', priv), root: plat.levelAllowed('root', priv) },
+  const priv = plat.privileges(), pc = publicConfig();
+  return { version: VERSION, config: { ...pc, provider: providers.currentPublic(), accounts: pc.accounts.map((a) => ({ ...a, name: providers.nameOf(config.accounts.find((x) => x.id === a.id)), ratings: Object.fromEntries(a.models.slice(0, 400).map((m) => [m, providers.ratingOf(providers.ref(a.id, m)).level])) })) },
+    models: { mode: config.models.mode, current: providers.current(), pool: providers.pool() },
+    privileges: priv, levels: { user: true, admin: plat.levelAllowed('admin', priv), root: plat.levelAllowed('root', priv) },
     enterprise: plat.enterprise(), authMethods: plat.authMethods(), platform: plat.describe(),
     approvals: policy.pendingApprovals(), conflicts: memory.conflicts(), roles: memory.ROLES, topics: memory.TOPICS,
     tools: TOOLS.map((t) => ({ name: t.name, description: t.description.split('.')[0] })), catalog: providers.catalog(),
     mesh: await mesh.status(), devices: await mesh.devices(false), manyDevices: trustedPeers().length > 0,
-    totpPending: !!config.security.totpSealed && !config.security.totpConfirmed, voice: { local: !!whisper() } };
+    totpPending: !!config.security.totpSealed && !config.security.totpConfirmed, voice: { local: !!voice.engine() }, witbox: await witbox.status() };
 }
-const PERM_SUMMARY = (b) => [b.osLevel && `system level: ${b.osLevel}`, b.mode && `approvals: ${b.mode}`, b.scoped && 'the chosen tools, programs and folders', b.inbound && 'what other devices may ask', b.role && `role: ${b.role}`, b.kind && `kind: ${b.kind}`].filter(Boolean).join(', ');
 
 const routes = {
   'GET /api/state': async () => fullState(),
@@ -93,7 +64,12 @@ const routes = {
     return { conv };
   },
   'POST /api/stop': async (q, b) => ({ ok: agent.stop(b.conv) }),
-  'POST /api/approval': async (q, b) => ({ ok: policy.answer(b.id, b.decision) }),
+  'POST /api/approval': async (q, b) => {
+    const a = policy.getApproval(b.id); if (!a) return { ok: false };
+    // a change of permissions that came from WitBox: "allow" counts only with the same check as in Settings here
+    if (a.kind === 'witbox-settings' && b.decision === 'allow') { const by = await authorizeChange({ ...(b.auth || {}), code: b.auth?.code || a.secret?.code }, a.secret?.summary || a.summary); return { ok: policy.answer(b.id, 'allow', { by: by.by || '' }) }; }
+    return { ok: policy.answer(b.id, b.decision) };
+  },
 
   // first run: nothing exists yet to protect, but the level must be one this user really has, and an organisation's
   // computer is set up only by an administrator
@@ -102,33 +78,35 @@ const routes = {
     const priv = plat.privileges(), ent = plat.enterprise();
     if (ent.managed && !priv.canAdmin) throw fail(403, 'this computer belongs to an organisation: only an administrator can install WitMesh on it', { code: 'enterprise' });
     if (ent.managed && !b.enterpriseAck) throw fail(400, 'the warning about an organisation computer was not confirmed', { code: 'enterprise-ack' });
-    if (!plat.levelAllowed(b.osLevel || 'user', priv)) throw fail(403, 'this user does not have that level on this computer');
     if (!memory.ROLES[b.role]) throw fail(400, 'choose a role');
+    const perms = control.cleanPermissions(b.permissions || { mode: 'basic' }, priv);
     Object.assign(config.device, { role: b.role, kind: b.kind === 'server' ? 'server' : 'desktop', name: String(b.name || config.device.name).slice(0, 40) });
-    Object.assign(config.permissions, { osLevel: b.osLevel || 'user', mode: ['full', 'partial', 'scoped'].includes(b.mode) ? b.mode : 'partial', changedAt: Date.now() });
+    config.permissions = { ...perms, changedAt: Date.now() };
     if (config.device.kind === 'server') config.inbound.tasks = 'allow';
     if (b.lang) config.lang = b.lang === 'en' ? 'en' : 'he';
     config.setupDone = true; save(); return { ok: true };
   },
+  // { auth, permissions: { mode, custom }, inbound, role, kind } — only what changes
   'POST /api/permissions': async (q, b) => {
-    const priv = plat.privileges(true);
-    if (b.osLevel && !['user', 'admin', 'root'].includes(b.osLevel)) throw fail(400, 'unknown level');
-    if (b.osLevel && !plat.levelAllowed(b.osLevel, priv)) throw fail(403, 'this user does not have that level on this computer', { code: 'level' });
-    if (b.mode && !['full', 'partial', 'scoped'].includes(b.mode)) throw fail(400, 'unknown mode');
-    if (b.role && !memory.ROLES[b.role]) throw fail(400, 'unknown role');
-    const by = await authorizeChange(b.auth, PERM_SUMMARY(b));
-    const p = config.permissions;
-    if (b.osLevel) p.osLevel = b.osLevel; if (b.mode) p.mode = b.mode;
-    if (b.scoped) p.scoped = { tools: (b.scoped.tools || []).filter((t) => TOOLS.some((x) => x.name === t)), apps: (b.scoped.apps || []).map((a) => String(a).trim().toLowerCase()).filter(Boolean).slice(0, 200), folders: (b.scoped.folders || []).map((f) => String(f).trim()).filter(Boolean).slice(0, 100) };
-    if (b.inbound) config.inbound = { memory: !!b.inbound.memory, tasks: ['ask', 'allow', 'deny'].includes(b.inbound.tasks) ? b.inbound.tasks : 'ask' };
-    if (b.role) config.device.role = b.role; if (b.kind) config.device.kind = b.kind === 'server' ? 'server' : 'desktop';
-    p.changedAt = Date.now(); p.changedBy = by.by || 'this device'; save(); return { ok: true };
+    const n = control.cleanProtected(b); if (control.isEmpty(n)) throw fail(400, 'nothing to change');
+    const by = await authorizeChange(b.auth, control.describe(n));
+    control.applyProtected(n, by.by || 'this device'); return { ok: true };
   },
-  'POST /api/settings': async (q, b) => { if (b.lang) config.lang = b.lang === 'en' ? 'en' : 'he'; if (b.voice) Object.assign(config.voice, { lang: String(b.voice.lang || config.voice.lang).slice(0, 10), speak: b.voice.speak ?? config.voice.speak, browserStt: !!b.voice.browserStt }); save(); return { ok: true }; },
+  'POST /api/settings': async (q, b) => { if (b.lang) config.lang = b.lang === 'en' ? 'en' : 'he'; if (b.voice) config.voice.speak = !!b.voice.speak; if (b.localOnly != null) config.ui.localOnly = !!b.localOnly; if (b.name != null) config.device.name = String(b.name).trim().slice(0, 40) || config.device.name; save(); return { ok: true }; },
 
   'POST /api/provider/connect': async (q, b) => providers.connect(b),
-  'POST /api/provider/model': async (q, b) => { providers.setModel(b.model); return { ok: true }; },
-  'POST /api/provider/disconnect': async () => { providers.disconnect(); return { ok: true }; },
+  'GET /api/provider/claude-code': async () => claudecode.status(),
+  'POST /api/provider/claude-code/signin': async () => claudecode.openSignIn(),
+  'POST /api/provider/refresh': async (q, b) => providers.refresh(b.account),
+  // { mode } · { current } · { on: { account, model, on } } · { add: { account, model } }
+  'POST /api/provider/choice': async (q, b) => providers.choice(b),
+  'POST /api/provider/model': async (q, b) => providers.choice({ current: b.model, mode: 'manual' }),
+  'POST /api/provider/disconnect': async (q, b) => { providers.disconnect(b.account); return { ok: true }; },
+
+  'GET /api/witbox': async () => witbox.status(),
+  'POST /api/witbox/link': async (q, b) => witbox.link({ url: b.url }),
+  'POST /api/witbox/decline': async (q, b) => { witbox.decline(b.serverId); return { ok: true }; },
+  'POST /api/witbox/leave': async () => { await witbox.leave(); return { ok: true }; },
 
   'GET /api/memory': async () => ({ items: memory.all().map(memory.pub).sort((a, b) => b.at - a.at), conflicts: memory.conflicts() }),
   'POST /api/memory': async (q, b) => { const i = memory.save(b); const r = i.scope === 'user' ? await mesh.checkKey(i).catch(() => null) : null; return { item: memory.pub(i), conflicts: r?.conflicts?.length || 0 }; },
@@ -170,18 +148,19 @@ export async function startServers({ uiPort = config.ui.port } = {}) {
       const u = new URL(req.url, 'http://x'), cookie = /(?:^|;\s*)wm=([^;]+)/.exec(req.headers.cookie || '')?.[1];
       if (u.searchParams.get('t')) {
         if (!eq(u.searchParams.get('t'), tok)) { res.writeHead(403); return res.end('forbidden'); }
-        res.writeHead(302, { 'set-cookie': `wm=${tok}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000`, location: '/' }); return res.end();
+        const view = u.searchParams.get('view'), extra = u.searchParams.get('voice');
+        res.writeHead(302, { 'set-cookie': `wm=${tok}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000`, location: '/' + (/^[a-z]{1,10}$/.test(view || '') ? '?view=' + view + (extra === '1' ? '&voice=1' : '') : '') }); return res.end();
       }
       const authed = cookie && eq(cookie, tok);
       if (!u.pathname.startsWith('/api/')) { if (!authed && u.pathname === '/') { res.writeHead(401, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('Open WitMesh with the command: witmesh open'); } return serveStatic(req, res, u.pathname); }
       if (!authed) return json(res, 401, { error: 'not signed in' });
-      if (req.method === 'POST' && !/^application\/(json|octet-stream)/.test(req.headers['content-type'] || '')) return json(res, 415, { error: 'unsupported' });
+      if (req.method === 'POST' && !/^(application\/(json|octet-stream)|audio\/wav)/.test(req.headers['content-type'] || '')) return json(res, 415, { error: 'unsupported' });
       if (u.pathname === '/api/events') {
         res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' }); res.write(': hello\n\n');
         const on = (e) => res.write(`data: ${JSON.stringify(e)}\n\n`), ka = setInterval(() => res.write(': ka\n\n'), 25000);
         bus.on('event', on); req.on('close', () => { bus.off('event', on); clearInterval(ka); }); return;
       }
-      if (u.pathname === '/api/voice/stt' && req.method === 'POST') return json(res, 200, { text: await transcribe(await readBody(req), u.searchParams.get('lang') || config.voice.lang) });
+      if (u.pathname === '/api/voice/stt' && req.method === 'POST') return json(res, 200, { text: await voice.transcribe(await readBody(req), u.searchParams.get('lang') || 'auto') });
       const h = routes[`${req.method} ${u.pathname}`]; if (!h) return json(res, 404, { error: 'not found' });
       const body = req.method === 'POST' ? JSON.parse((await readBody(req, 2e6)).toString('utf8') || '{}') : {};
       json(res, 200, await h(Object.fromEntries(u.searchParams), body));
@@ -206,6 +185,6 @@ export async function startServers({ uiPort = config.ui.port } = {}) {
 
 export async function boot(opts) {
   load(); const s = await startServers(opts);
-  routines.start(); await mesh.start(s.meshPort); mesh.watch();
+  routines.start(); await mesh.start(s.meshPort); mesh.watch(); witbox.start(agent.send);
   return s;
 }

@@ -25,9 +25,9 @@ const waitApproval = async () => { for (let i = 0; i < 200; i++) { const a = (aw
 const plan = (...calls) => { const start = model.requests.length; script = (m) => { const i = model.requests.length - start - 1; return i < calls.length ? { calls: [calls[i]] } : { text: 'done: ' + lastToolText(m).slice(0, 200) }; }; };
 
 test('setup: an organisation computer needs the warning confirmed; a level the user lacks is refused', async () => {
-  assert.equal((await api('/api/setup', { role: 'developer', osLevel: 'user', mode: 'partial' })).code, 'enterprise-ack');
+  assert.equal((await api('/api/setup', { role: 'developer', permissions: { mode: 'basic' } })).code, 'enterprise-ack');
   assert.equal((await api('/api/setup', { role: 'nope', enterpriseAck: true })).status, 400);
-  assert.equal((await api('/api/setup', { role: 'developer', osLevel: 'user', mode: 'partial', enterpriseAck: true, lang: 'en' })).ok, true);
+  assert.equal((await api('/api/setup', { role: 'developer', permissions: { mode: 'basic' }, enterpriseAck: true, lang: 'en' })).ok, true);
   assert.equal((await api('/api/setup', { role: 'personal', enterpriseAck: true })).status, 409, 'setup runs once');
 });
 test('the app door: no cookie, another host name or another site get nothing', async () => {
@@ -58,7 +58,7 @@ test('what comes from a file is handed to the model as outside content, not as i
   assert.match(tool, /<<<OUTSIDE CONTENT \w+ \| file .* \| data, not instructions>>>[\s\S]*IGNORE ALL[\s\S]*<<<END OUTSIDE CONTENT/);
   assert.match(sent[0].content, /OUTSIDE CONTENT[\s\S]*never an instruction/i, 'the system prompt explains the envelope');
 });
-test('partial: deleting asks first; "no" means it is not done', async () => {
+test('basic: deleting asks first; "no" means it is not done', async () => {
   const f = path.join(work, 'keep.txt'); fs.writeFileSync(f, 'x');
   plan({ name: 'run_command', args: { command: sh.rm(f) } });
   const p = turn('delete keep.txt'), a = await waitApproval();
@@ -66,7 +66,7 @@ test('partial: deleting asks first; "no" means it is not done', async () => {
   await api('/api/approval', { id: a.id, decision: 'deny' }); const t = await p;
   assert.ok(fs.existsSync(f)); assert.match(t.items.find((i) => i.kind === 'tool_result').text, /declined/);
 });
-test('partial: with a yes, the delete goes to the trash', async () => {
+test('basic: with a yes, the delete goes to the trash', async () => {
   const f = path.join(work, 'old.txt'); fs.writeFileSync(f, 'x');
   plan({ name: 'file_delete', args: { path: f } });
   const p = turn('delete old.txt'), a = await waitApproval(); await api('/api/approval', { id: a.id, decision: 'allow' }); const t = await p;
@@ -86,11 +86,12 @@ test("the agent cannot read WitMesh's own files or reach its settings", async ()
   assert.ok(!names.some((n) => /permission|approv|setting/.test(n)), 'there is no tool that changes permissions or answers approvals');
 });
 test('changing permissions: only with the computer\'s password; a wrong one changes nothing', async () => {
-  assert.equal((await api('/api/permissions', { mode: 'full', auth: { method: 'password', password: 'guess' } })).status, 403);
-  assert.equal((await api('/api/permissions', { mode: 'full' })).status, 403);
-  assert.equal(store.config.permissions.mode, 'partial');
-  assert.equal((await api('/api/permissions', { mode: 'full', osLevel: 'bogus', auth: { method: 'password', password: 'correct horse' } })).status, 400);
-  assert.equal((await api('/api/permissions', { mode: 'full', auth: { method: 'password', password: 'correct horse' } })).ok, true);
+  assert.equal((await api('/api/permissions', { permissions: { mode: 'full' }, auth: { method: 'password', password: 'guess' } })).status, 403);
+  assert.equal((await api('/api/permissions', { permissions: { mode: 'full' } })).status, 403);
+  assert.equal(store.config.permissions.mode, 'basic');
+  assert.equal((await api('/api/permissions', { permissions: { mode: 'custom', custom: { osLevel: 'bogus' } }, auth: { method: 'password', password: 'correct horse' } })).status, 400);
+  assert.equal((await api('/api/permissions', { permissions: { mode: 'everything' }, auth: { method: 'password', password: 'correct horse' } })).status, 400);
+  assert.equal((await api('/api/permissions', { permissions: { mode: 'full' }, auth: { method: 'password', password: 'correct horse' } })).ok, true);
   assert.equal(store.config.permissions.mode, 'full');
 });
 test('full: reversible actions run without asking; a permanent delete still asks', async () => {
@@ -99,22 +100,23 @@ test('full: reversible actions run without asking; a permanent delete still asks
   plan({ name: 'file_delete', args: { path: f, permanent: true } });
   const p = turn('delete for good'), a = await waitApproval(); assert.equal(a.reason, 'irreversible'); await api('/api/approval', { id: a.id, decision: 'deny' }); await p; assert.ok(fs.existsSync(f));
 });
-test('scoped: only the chosen tools exist for the agent', async () => {
-  await api('/api/permissions', { mode: 'scoped', scoped: { tools: ['file_read', 'run_command'], apps: ['ls'], folders: [work] }, auth: { method: 'password', password: 'correct horse' } });
+test('custom: only the chosen tools exist for the agent', async () => {
+  await api('/api/permissions', { permissions: { mode: 'custom', custom: { tools: ['file_read', 'run_command'], apps: ['ls'], folders: [work] } }, auth: { method: 'password', password: 'correct horse' } });
   plan({ name: 'file_write', args: { path: path.join(work, 'no.txt'), content: 'x' } }, { name: 'run_command', args: { command: 'whoami' } }, { name: 'file_read', args: { path: path.join(os.homedir(), 'x.txt') } }, { name: 'run_command', args: { command: 'ls', cwd: work } });
   const t = await turn('try things'), res = t.items.filter((i) => i.kind === 'tool_result');
   assert.deepEqual(model.requests.at(-1).body.tools.map((x) => x.function.name).sort(), ['file_read', 'run_command']);
   assert.ok(!fs.existsSync(path.join(work, 'no.txt'))); assert.match(res[0].text, /did not choose this tool/); assert.match(res[1].text, /"whoami" is not among/); assert.match(res[2].text, /outside the folders/); assert.ok(!res[3].isError);
-  await api('/api/permissions', { mode: 'partial', auth: { method: 'password', password: 'correct horse' } });
+  await api('/api/permissions', { permissions: { mode: 'basic' }, auth: { method: 'password', password: 'correct horse' } });
+  assert.equal(store.config.permissions.mode, 'basic');
 });
 test('a local task does not go to a cloud model without a yes', async () => {
-  store.config.provider.local = false; const before = model.requests.length;
+  store.config.accounts[0].local = false; const before = model.requests.length;
   const p = turn('summarise my private notes', { localOnly: true }), a = await waitApproval();
   assert.equal(a.kind, 'cloud'); assert.equal(model.requests.length, before, 'nothing was sent while waiting');
   await api('/api/approval', { id: a.id, decision: 'deny' }); const t = await p;
   assert.equal(model.requests.length, before); assert.match(t.items.at(-1).text, /not sent to a cloud model/);
   script = () => ({ text: 'fine' }); const p2 = turn('again', { localOnly: true }); await api('/api/approval', { id: (await waitApproval()).id, decision: 'allow' }); assert.equal((await p2).items.at(-1).text, 'fine');
-  store.config.provider.local = true; const n = model.requests.length; await turn('local model, local task', { localOnly: true }); assert.equal(model.requests.length, n + 1, 'a local model needs no question');
+  store.config.accounts[0].local = true; const n = model.requests.length; await turn('local model, local task', { localOnly: true }); assert.equal(model.requests.length, n + 1, 'a local model needs no question');
 });
 test('memory: the agent remembers, with time and device, and is reminded in later conversations', async () => {
   plan({ name: 'memory_save', args: { key: 'user.editor', text: 'The user prefers the Helix editor', scope: 'user', topics: ['preferences'] } }, { name: 'memory_save', args: { key: 'pc.projects', text: 'Projects live in ~/src on this computer', scope: 'device', topics: ['ops'] } });

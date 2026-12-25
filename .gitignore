@@ -14,3 +14,7 @@ config.json
 ui.url
 witmesh-selftest.txt
 .claude/
+
+# installer build inputs and intermediates
+vendor/
+*.syso

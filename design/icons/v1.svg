@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>WitMesh - mesh mind</title>
+  <defs>
+    <linearGradient id="tile" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="512" y2="512"><stop offset="0" stop-color="#2b2b2d"/><stop offset="1" stop-color="#0c0c0d"/></linearGradient>
+    <linearGradient id="steel" gradientUnits="userSpaceOnUse" x1="60" y1="60" x2="452" y2="452"><stop offset="0" stop-color="#f1f2f4"/><stop offset="0.5" stop-color="#b4b7bb"/><stop offset="1" stop-color="#8b8e93"/></linearGradient>
+    <linearGradient id="copper" gradientUnits="userSpaceOnUse" x1="120" y1="80" x2="392" y2="432"><stop offset="0" stop-color="#ff9d6b"/><stop offset="1" stop-color="#d9552b"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#tile)"/>
+  <rect x="4" y="4" width="504" height="504" rx="104" fill="none" stroke="#55585c" stroke-width="8"/>
+  <!-- robot head: antennae, ear knobs, frame -->
+  <g stroke="url(#steel)" stroke-linecap="round" stroke-width="30">
+    <path d="M168 66L198 112M344 66L314 112" fill="none"/>
+  </g>
+  <rect x="42" y="222" width="44" height="112" rx="16" fill="#a3a6ab"/>
+  <rect x="426" y="222" width="44" height="112" rx="16" fill="#8b8e93"/>
+  <rect x="94" y="116" width="324" height="324" rx="72" fill="none" stroke="url(#steel)" stroke-width="38"/>
+  <!-- mesh of four nodes, every neighbour linked; left/right nodes read as eyes -->
+  <path d="M256 196L342 278L256 360L170 278ZM170 278H342" fill="none" stroke="#c8cacd" stroke-width="20" stroke-linejoin="round"/>
+  <g fill="url(#copper)">
+    <circle cx="256" cy="196" r="32"/><circle cx="256" cy="360" r="32"/>
+    <circle cx="170" cy="278" r="40"/><circle cx="342" cy="278" r="40"/>
+  </g>
+</svg>
