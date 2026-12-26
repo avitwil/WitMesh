@@ -1,0 +1,972 @@
+<!doctype html>
+<html lang="he" dir="rtl" data-theme="coral">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WitMesh · שני קולות, חוט אחד · סבב 2</title>
+<style>
+/* ===== ערכות צבעים: ערכה היא רק 13 ערכים. הכול מתחת נשען עליהם ===== */
+:root,[data-theme="coral"]{--bg:#0b0b0c;--p1:#111113;--p2:#17171a;--line:#26262b;--line2:#3a3a42;--tx:#f2f2f3;--tx2:#9a9aa2;--tx3:#85858e;--you:#f1e7de;--you-ink:#1c1410;--co:#d97757;--co-ink:#1b0e09;--co-tx:#f3b7a2} /* קורל */
+[data-theme="sea"]{--bg:#080c0f;--p1:#0d1317;--p2:#131b20;--line:#1f2b33;--line2:#33444e;--tx:#eef3f4;--tx2:#94a3aa;--tx3:#7f9098;--you:#f3ead8;--you-ink:#1b1710;--co:#3fb6c2;--co-ink:#031a1d;--co-tx:#93dde5} /* ים */
+[data-theme="lilac"]{--bg:#0b0a10;--p1:#111018;--p2:#181620;--line:#282536;--line2:#3d3950;--tx:#f1eff6;--tx2:#9f9bb0;--tx3:#8884a0;--you:#f4e9ee;--you-ink:#1c1318;--co:#a48cf2;--co-ink:#130c28;--co-tx:#cdbffa} /* לילך */
+[data-theme="sage"]{--bg:#0a0c0a;--p1:#101310;--p2:#161a16;--line:#252c25;--line2:#3a433a;--tx:#f0f3ef;--tx2:#99a398;--tx3:#828d81;--you:#f2ecdc;--you-ink:#1a1710;--co:#86b98a;--co-ink:#0a170c;--co-tx:#b9dcbb} /* מרווה */
+[data-theme="graphite"]{--bg:#0c0c0d;--p1:#131315;--p2:#1a1a1d;--line:#2a2a2f;--line2:#3e3e45;--tx:#f2f2f3;--tx2:#9c9ca4;--tx3:#878790;--you:#f1e7de;--you-ink:#1c1410;--co:#8fa6c4;--co-ink:#0b1119;--co-tx:#bccce0} /* גרפיט */
+[data-theme="morning"]{--bg:#f3f5f8;--p1:#ffffff;--p2:#e8ecf1;--line:#d8dee6;--line2:#b8c1cd;--tx:#161a20;--tx2:#515b68;--tx3:#5d6775;--you:#19212c;--you-ink:#f6f8fb;--co:#2f6fd6;--co-ink:#ffffff;--co-tx:#2259b8} /* בוקר */
+[data-theme="coral-light"]{--bg:#f7f3ee;--p1:#ffffff;--p2:#eee8e0;--line:#e0d9cf;--line2:#c4bbaf;--tx:#1d1917;--tx2:#5d5751;--tx3:#6c655e;--you:#241d19;--you-ink:#fbf7f2;--co:#d26a48;--co-ink:#1b0e09;--co-tx:#a5452a} /* קורל בהיר */
+/* קבועים בכל ערכה: ענבר = מחכה לך, אדום = עצירה, ירוק = תקין. בערכות בהירות רק מכהים */
+:root,[data-theme]{--warn:#e5a23a;--warn-tx:#e5a23a;--bad:#d83a40;--bad-tx:#e5484d;--ok:#4cc38a;--ok-tx:#4cc38a}
+[data-theme="morning"],[data-theme="coral-light"]{--warn:#c07a08;--warn-tx:#855502;--bad-tx:#c1272d;--ok:#2f9e67;--ok-tx:#1c7448}
+
+/* נגזרים: מחושבים מהערכים שלמעלה, אף ערכה לא נוגעת בהם */
+:root,[data-theme]{
+  --hair:color-mix(in srgb,var(--line) 62%,var(--bg));
+  --co-dim:color-mix(in srgb,var(--co) 58%,var(--bg));
+  --co-bg:color-mix(in srgb,var(--co) 9%,var(--p1));
+  --co-bg2:color-mix(in srgb,var(--co) 20%,var(--p1));
+  --co-line:color-mix(in srgb,var(--co) 36%,var(--line));
+  --co-halo:color-mix(in srgb,var(--co) 17%,transparent);
+  --co-glow:color-mix(in srgb,var(--co) 22%,transparent);
+  --you-bg:color-mix(in srgb,var(--you) 9%,var(--bg));
+  --you-line:color-mix(in srgb,var(--you) 18%,var(--bg));
+  --you-glow:color-mix(in srgb,var(--you) 10%,transparent);
+  --warn-bg:color-mix(in srgb,var(--warn) 10%,var(--p1));
+  --warn-line:color-mix(in srgb,var(--warn) 48%,var(--line));
+  --ok-bg:color-mix(in srgb,var(--ok) 13%,var(--p1));
+  --sq:38%;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:#050506}
+body{font-family:system-ui,"Segoe UI","Noto Sans Hebrew",Arial,sans-serif;font-size:15px;line-height:1.5;color:#f2f2f3;background:#050506;-webkit-font-smoothing:antialiased;padding:30px 0 70px}
+button{font:inherit;color:inherit;background:none;border:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+bdi{unicode-bidi:isolate}
+svg{display:block;flex:none}
+.ic{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* ----- הלוח עצמו (לא חלק מהמוצר, ולכן בצבעים קבועים) ----- */
+.board{width:1504px;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:24px}
+.top h1{font-size:30px;font-weight:700;line-height:1.2}
+.top h1 span{color:#d97757}
+.top p{color:#9a9aa2}
+.legend{display:flex;gap:20px;font-size:13px;color:var(--tx2);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:7px 16px}
+.legend i{display:inline-block;width:22px;height:4px;border-radius:4px;vertical-align:middle;margin-inline-end:8px}
+.row{display:flex;gap:32px;align-items:flex-start;margin-bottom:46px}
+figure>figcaption,.cap-h{font-size:13px;color:#9a9aa2;margin-bottom:10px;display:flex;gap:8px;align-items:center;white-space:nowrap}
+figcaption b,.cap-h b{color:#f2f2f3;font-weight:600}
+.n{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 4px;border-radius:7px;background:#17171a;border:1px solid #26262b;font-size:12px;color:#d97757;font-weight:700}
+
+/* ----- הפנים: צבע הסוכן, ומעליו שכבת אור וצל קבועה ----- */
+.fb{fill:var(--co)}
+.fe{fill:none;stroke:#fff;stroke-opacity:.14;stroke-width:1.2}
+.ey{fill:var(--co-ink)}
+.eo{stroke:var(--co-ink);stroke-width:2.6;stroke-linejoin:round}
+.el{fill:none;stroke:var(--co-ink);stroke-width:4.6;stroke-linecap:round}
+.fmute{filter:saturate(.3) brightness(.8)}
+.ry,.ra,.rw{fill:none}
+.ry{stroke:var(--you)}.ra{stroke:var(--co)}.rw{stroke:var(--warn)}
+.orbit{stroke:var(--co-tx);animation:orbit 2.2s linear infinite}
+.bq{fill:var(--warn);stroke:var(--bg);stroke-width:4}
+.bqt{font-size:21px;font-weight:800;fill:#1b1204}
+.bm{fill:var(--p2);stroke:var(--bg);stroke-width:4}
+.bmi{fill:none;stroke:var(--tx);stroke-width:2.2;stroke-linecap:round}
+.rg{transform-origin:60px 60px}
+.rg.in{animation:ring-in 1.6s ease-in-out infinite}
+.rg.out{animation:ring-out 1.6s ease-in-out infinite}
+.rg.slow{animation-duration:3.2s}
+.wink,.talk{transform-box:fill-box;transform-origin:center}
+.wink{animation:wink 5.4s infinite}
+.talk{animation:talk 1.25s ease-in-out infinite}
+
+/* ----- הצמה: שני חוטים שנפגשים תמיד על הציר ועוברים זה מעל זה לסירוגין ----- */
+.braid{fill:none;stroke-linecap:round;stroke-linejoin:round;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.by{stroke:var(--you)}.ba{stroke:var(--co)}
+.braid .cs{stroke:var(--bg);stroke-linecap:butt}
+.braid .by,.braid .ba{transform-box:view-box;transform-origin:center}
+.b-rest .by,.b-rest .ba{animation:sway 4.2s ease-in-out infinite}
+.b-rest .ba{animation-delay:-2.1s}
+.b-hear .by,.b-speak .ba{animation:sway 1.25s ease-in-out infinite}
+.b-think .by,.b-think .ba{animation:sway 1.1s ease-in-out infinite}
+.b-think .ba{animation-delay:-.55s}
+.b-muted .by{stroke:var(--tx3);stroke-dasharray:1.5 7}
+.kn{fill:var(--bg);stroke:var(--warn);stroke-width:3}
+.braid .ft{stroke-dasharray:2 7;opacity:.6}
+
+/* ----- חלון ----- */
+.win{width:480px;height:760px;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 30px 70px -30px #000;position:relative}
+.hd{height:64px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border-bottom:1px solid var(--hair)}
+.who{display:flex;align-items:center;gap:10px;min-width:0}
+.who b{display:block;font-size:15.5px;line-height:1.25;font-weight:700}
+.who small{display:block;color:var(--tx2);font-size:12.5px;line-height:1.35}
+.hf{position:relative;display:block;line-height:0;flex:none}
+.hf .dot{position:absolute;bottom:3px;left:2px;width:11px;height:11px;border-radius:50%;background:var(--ok);border:2.5px solid var(--bg)}
+.hf .dot.w{background:var(--warn)}
+.hd-end{display:flex;align-items:center;gap:8px}
+.ib{width:36px;height:36px;border-radius:var(--sq);color:var(--tx2);background:var(--p1);border:1px solid var(--line)}
+.live{font-size:12.5px;display:inline-flex;align-items:center;gap:7px;padding:4px 11px;border-radius:20px;border:1px solid var(--co-line);color:var(--co-tx)}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--co);animation:pulse 1.6s ease-in-out infinite}
+
+/* ----- שיחה, חוט הפעולות ----- */
+.conv{flex:1;min-height:0;padding:16px 18px 14px;display:flex;flex-direction:column;gap:13px;overflow:hidden}
+.day{align-self:center;font-size:12px;color:var(--tx3)}
+.me{align-self:flex-end;max-width:84%;background:var(--you-bg);border:1px solid var(--you-line);color:var(--you);padding:9px 14px;border-radius:18px 18px 18px 6px}
+.ag p{margin-bottom:8px}
+.ag>p:last-child{margin-bottom:0}
+.thread{list-style:none}
+.thread li{position:relative;padding-inline-start:26px;padding-bottom:12px;color:var(--tx2);font-size:13.5px}
+.thread li:last-child{padding-bottom:0}
+.thread li::before{content:"";position:absolute;inset-inline-start:6px;top:15px;bottom:-5px;width:2px;border-radius:2px;background:var(--co-dim)}
+.thread li:last-child::before{display:none}
+.thread li>i{position:absolute;inset-inline-start:2px;top:5px;width:10px;height:10px;border-radius:var(--sq);background:var(--co-dim)}
+.thread li.now>i{inset-inline-start:0;top:8px;width:14px;height:14px;background:var(--co);box-shadow:0 0 0 4px var(--co-halo)}
+.thread li.now::before{top:26px}
+.thread li.run>i{animation:knot 1.5s ease-in-out infinite}
+.thread li.hold::before{background:repeating-linear-gradient(var(--warn) 0 3px,transparent 3px 7px)}
+.thread li.wait>i{inset-inline-start:0;top:17px;width:14px;height:14px;background:var(--bg);border:3px solid var(--warn)}
+.thread li.said{color:var(--tx)}
+.thread li.said>i{background:var(--you)}
+.tool{display:inline-flex;align-items:center;gap:8px;background:var(--co-bg);border:1px solid var(--co-line);border-radius:12px;padding:5px 11px;color:var(--tx);font-weight:600}
+.tool .ic{color:var(--co-tx)}
+.dots{display:inline-flex;gap:3px;margin-inline-start:2px}
+.dots u{width:4px;height:4px;border-radius:50%;background:var(--co);animation:pulse 1.2s infinite}
+.dots u:nth-child(2){animation-delay:.2s}.dots u:nth-child(3){animation-delay:.4s}
+.held{display:inline-flex;gap:3px;margin-inline-start:2px}
+.held u{width:3px;height:11px;border-radius:2px;background:var(--warn)}
+
+/* ----- כרטיס האישור ----- */
+.ask{background:var(--p1);border:1px solid var(--warn-line);border-radius:18px;padding:14px 16px 16px;color:var(--tx);font-size:15px;box-shadow:0 0 0 4px color-mix(in srgb,var(--warn) 7%,transparent)}
+.ask-eb{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:var(--warn-tx);margin-bottom:4px}
+.ask-eb i{width:8px;height:8px;border-radius:var(--sq);background:var(--warn)}
+.tag{font-size:12px;font-weight:600;color:var(--warn-tx);background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:8px;padding:0 8px;line-height:20px;margin-inline-start:auto;white-space:nowrap}
+.ask-t{display:flex;align-items:center;gap:8px}
+.ask-t b{font-size:17px;font-weight:700;line-height:1.3}
+.what{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-top:10px}
+.what b{display:block;font-size:15.5px;font-weight:600}
+.what span{display:block;font-size:13px;color:var(--tx2)}
+.undo{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--tx2);margin:10px 2px 0}
+.undo .ic{color:var(--warn-tx)}
+.undo.safe .ic{color:var(--tx2)}
+.ask-b{display:flex;gap:10px;margin-top:14px;align-items:center}
+.btn{height:46px;border-radius:14px;font-weight:700;font-size:15px;padding:0 18px;white-space:nowrap}
+.yes,.pri{background:var(--you);color:var(--you-ink)}
+.no,.ghost{border:1px solid var(--line2);color:var(--tx)}
+.yes,.no{flex:1}
+.say{flex:none;font-size:12.5px;color:var(--tx2);margin-inline-start:2px}
+.ask.sm{padding:10px 12px 12px;border-radius:16px;font-size:14px}
+.ask.sm .ask-t b{font-size:15.5px}
+.ask.sm .txt{font-size:13.5px;color:var(--tx2);margin-top:3px}
+.ask.sm .txt b{color:var(--tx);font-weight:600}
+.ask.sm .undo{margin-top:5px}
+.ask.sm .btn{height:40px;border-radius:12px;font-size:14.5px}
+.ask.sm .ask-b{margin-top:10px;gap:8px}
+
+/* ----- שורת הכתיבה ----- */
+.composer{flex:none;margin:0 14px 14px;height:60px;background:var(--p1);border:1px solid var(--line2);border-radius:22px;display:flex;align-items:center;justify-content:space-between;padding-inline:18px 8px}
+.ph{color:var(--tx3)}
+.mic{width:44px;height:44px;border-radius:var(--sq);background:var(--co);color:var(--co-ink);box-shadow:0 0 0 4px var(--co-halo)}
+
+/* ----- במת הקול ----- */
+.faded{justify-content:flex-end;-webkit-mask-image:linear-gradient(transparent,#000 30%);mask-image:linear-gradient(transparent,#000 30%);padding-bottom:12px;gap:10px}
+.faded>.me,.faded .ag>p,.faded .thread li.done{opacity:.7}
+.stage{flex:none;height:420px;display:flex;flex-direction:column;align-items:center;border-top:1px solid var(--hair);padding:14px 16px;position:relative}
+.stage.you{background:radial-gradient(90% 60% at 50% 66%,var(--you-glow),transparent 70%)}
+.stage.agent{background:radial-gradient(90% 60% at 50% 66%,var(--co-glow),transparent 70%)}
+.cap{text-align:center;min-height:88px}
+.cap small{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--tx2)}
+.k{width:8px;height:8px;border-radius:var(--sq)}.k.y{background:var(--you)}.k.a{background:var(--co)}
+.cap p{font-size:21px;line-height:1.38;font-weight:600;margin:5px auto 0;max-width:430px;text-wrap:balance}
+.you .cap p{color:var(--you)}
+.agent .cap p{color:var(--co-tx)}
+.cap .soft,.vc .soft{color:var(--tx3)}
+.caret{display:inline-block;width:2px;height:21px;background:var(--you);vertical-align:-3px;margin-inline-start:4px;animation:pulse 1s steps(1) infinite}
+.orb{line-height:0;margin-top:2px}
+.ctl{display:flex;gap:24px;margin-top:auto;align-items:flex-start}
+.cb{width:56px;height:52px;border-radius:18px;background:var(--p2);border:1px solid var(--line2);position:relative;margin-bottom:20px;color:var(--tx)}
+.cb span{position:absolute;top:100%;margin-top:4px;font-size:12px;color:var(--tx2);white-space:nowrap}
+.cb.end{width:84px;background:var(--bad);border-color:var(--bad);color:#fff}
+
+/* ----- מצבי השיחה ----- */
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:46px}
+.tile{background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:18px;padding:16px 12px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.tile b{font-size:15px}
+.tile span{font-size:12.5px;color:var(--tx2);line-height:1.45;max-width:200px}
+
+/* ----- שולחן העבודה ----- */
+.desk{width:992px;height:760px;border-radius:22px;border:1px solid #26262b;position:relative;overflow:hidden;
+ background:radial-gradient(70% 60% at 12% 100%,#1c2b3a,transparent 70%),radial-gradient(60% 55% at 100% 30%,#241a2c,transparent 70%),#0f1217}
+.states{position:absolute;top:0;left:0;right:0;height:152px;display:grid;grid-template-columns:repeat(5,1fr);padding:14px 12px 0;border-bottom:1px solid #ffffff14;background:#0000002e}
+.st{display:flex;flex-direction:column;align-items:center;text-align:center;color:#f2f2f3}
+.box{width:84px;height:84px;line-height:0;margin-bottom:6px;outline:1px dashed #ffffff22;outline-offset:3px;border-radius:10px}
+.st b{font-size:14px;line-height:1.35}.st span{font-size:12px;color:#b4b4bd;line-height:1.35}
+.sub{position:absolute;font-size:12.5px;color:#c2c2ca;white-space:nowrap}
+.av{position:absolute;line-height:0;filter:drop-shadow(0 10px 16px #000a)}
+.vg{position:absolute;right:568px;display:flex;align-items:flex-end;gap:12px}
+.avs{line-height:0;filter:drop-shadow(0 10px 16px #000a);flex:none}
+.bub{position:relative;background:var(--p1);color:var(--tx);border:1px solid var(--line2);border-radius:20px 20px 7px 20px;box-shadow:0 18px 44px -10px #000c}
+.menu{display:flex;gap:4px;padding:10px 8px 8px}
+.menu button{flex-direction:column;gap:6px;width:88px;font-size:12.5px;color:var(--tx)}
+.menu button i{display:grid;place-items:center;width:52px;height:52px;border-radius:var(--sq);background:var(--p2);border:1px solid var(--line2)}
+.menu button.hot i{background:var(--co);border-color:var(--co);color:var(--co-ink)}
+.pop{width:292px;padding:11px 13px 13px;border-color:var(--warn-line)}
+.pop .ask-t b{font-size:15.5px}
+.pop .txt{font-size:13.5px;color:var(--tx2);margin-top:3px}
+.pop .txt b{color:var(--tx);font-weight:600}
+.pop .btn{height:40px;border-radius:12px;font-size:14.5px}
+.pop .ask-b{margin-top:10px;gap:8px}
+.vc{width:292px;padding:10px 13px 11px}
+.vc small{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--tx2)}
+.vc small bdi{margin-inline-start:auto}
+.vc p{font-size:16px;font-weight:600;line-height:1.4;color:var(--co-tx);margin:4px 0 8px}
+.vc-b{display:flex;gap:8px;align-items:center}
+.vc-b button{height:34px;border-radius:12px;padding:0 12px;gap:6px;font-size:12.5px;background:var(--p2);border:1px solid var(--line2);color:var(--tx)}
+.vc-b button.end{background:var(--bad);border-color:var(--bad);color:#fff}
+.vc-b .braid{margin-inline-start:auto}
+.mini{position:absolute;right:122px;top:190px;width:380px;height:520px;background:var(--bg);color:var(--tx);border:1px solid var(--line2);border-radius:22px 22px 7px 22px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px -12px #000d}
+.mini .hd{height:54px;padding:0 10px 0 12px}
+.mini .conv{padding:12px 14px;gap:9px;font-size:14px}
+.mini .me{padding:7px 13px}
+.mini .composer{height:50px;margin:0 10px 10px;border-radius:18px;padding-inline:16px 6px}
+.mini .mic{width:38px;height:38px;box-shadow:none}
+.working{color:var(--co-tx)!important}
+.task{position:absolute;bottom:0;left:0;right:0;height:36px;background:#0b0c0fe6;display:flex;align-items:center;justify-content:center;gap:10px;border-top:1px solid #ffffff10}
+.task i{width:22px;height:22px;border-radius:7px;background:#2a2c34}
+.task bdi{position:absolute;left:18px;font-size:12px;color:#b4b4bd}
+
+/* ----- הגדרות: הרשאות ----- */
+.set{flex:1;min-height:0;padding:12px 16px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.lead{font-size:13px;color:var(--tx2);padding:0 2px}
+.mode{display:flex;gap:12px;align-items:center;background:var(--p1);border:1px solid var(--line);border-radius:18px;padding:10px 14px}
+.mode>div{flex:1;min-width:0}
+.mode b{font-size:15px;font-weight:700}
+.mode p{font-size:12.5px;color:var(--tx2);line-height:1.45}
+.mi{flex:none;width:38px;height:38px;border-radius:var(--sq);display:grid;place-items:center;background:var(--p2);color:var(--tx2)}
+.radio{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--line2);display:grid;place-items:center}
+.mode.on{border-color:var(--co);background:var(--co-bg)}
+.mode.on .mi{background:var(--co);color:var(--co-ink)}
+.mode.on .radio{border-color:var(--co)}
+.mode.on .radio::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--co)}
+.rec{font-size:12px;font-weight:600;color:var(--ok-tx);background:var(--ok-bg);padding:0 8px;border-radius:8px;margin-inline-start:6px;line-height:20px;display:inline-block;vertical-align:1px}
+.custom{border:1px solid var(--co);border-radius:18px;background:var(--co-bg);overflow:hidden;flex:none}
+.custom .mode{border:0;background:none;border-radius:0}
+.cbody{padding:0 14px 2px;border-top:1px solid var(--co-line)}
+.cbody h4{font-size:12.5px;color:var(--tx2);font-weight:600;margin:7px 0 5px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:4px}
+.seg span{text-align:center;padding:5px 0;border-radius:10px;font-size:13.5px;color:var(--tx2)}
+.seg span.on{background:var(--co-bg2);box-shadow:inset 0 0 0 1px var(--co-line);color:var(--tx);font-weight:700}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:36px;font-size:14px;border-bottom:1px solid var(--hair)}
+.always{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--tx2);padding:6px 0 7px}
+.always .ic{color:var(--tx2)}
+.sw>span{display:flex;align-items:center;gap:8px}
+.sw small{font-size:12px;color:var(--tx2)}
+.sw .ic{color:var(--co-tx)}
+.t{width:42px;height:24px;border-radius:9px;background:var(--line2);position:relative;flex:none}
+.t::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:18px;height:18px;border-radius:var(--sq);background:var(--tx2)}
+.t.on{background:var(--co)}
+.t.on::after{inset-inline-start:auto;inset-inline-end:3px;background:#fff;box-shadow:0 1px 3px #0006}
+.savebar{flex:none;display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line);background:var(--p1);box-shadow:0 -16px 20px -16px var(--bg)}
+.savebar div{flex:1;min-width:0;line-height:1.35}
+.savebar b{display:block;font-size:13.5px;font-weight:600}
+.savebar div span{color:var(--tx2);font-size:12.5px}
+.savebar .btn{gap:7px}
+
+/* ----- הפס שעל המסך ----- */
+.screen{height:430px;position:relative;overflow:hidden;border-radius:14px;
+ background:radial-gradient(60% 90% at 8% 100%,#1c2b3a,transparent 70%),radial-gradient(50% 80% at 95% 0,#241a2c,transparent 70%),#0f1217}
+.screen::after{content:"";position:absolute;inset:0;border:3px solid var(--co);border-radius:14px;box-shadow:inset 0 0 38px color-mix(in srgb,var(--co) 42%,transparent);pointer-events:none;animation:frame 2.6s ease-in-out infinite}
+.screen.asks::after{border-color:var(--warn);box-shadow:inset 0 0 30px color-mix(in srgb,var(--warn) 30%,transparent);animation:none}
+.screen.free::after{display:none}
+.bar{position:absolute;top:0;left:50%;transform:translateX(-50%);width:760px;height:72px;background:var(--p1);color:var(--tx);border:1px solid var(--co-line);border-top:3px solid var(--co);border-radius:0 0 26px 26px;display:flex;align-items:center;gap:12px;padding:0 12px;box-shadow:0 20px 50px -14px #000;z-index:2}
+.asks .bar{border-color:var(--warn-line);border-top-color:var(--warn)}
+.free .bar{border-color:var(--line2);border-top-color:var(--line2)}
+.bf{line-height:0;flex:none}
+.bt{flex:1;min-width:0;line-height:1.4}
+.bt b{display:block;font-size:16px;font-weight:700;white-space:nowrap}
+.bt span{font-size:13px;color:var(--tx2);white-space:nowrap}
+.knots{display:flex;align-items:center;gap:20px;margin-inline-end:8px;flex:none}
+.knots i{width:11px;height:11px;border-radius:var(--sq);background:var(--line2);position:relative}
+.knots i+i::before{content:"";position:absolute;inset-inline-end:100%;top:4.5px;width:20px;height:2px;background:var(--line2)}
+.knots i.kd,.knots i.kd+i::before{background:var(--co)}
+.knots i.kc{background:var(--co-tx);box-shadow:0 0 0 4px var(--co-halo);animation:knot 1.5s ease-in-out infinite}
+.bar .btn{flex:none;min-width:74px}
+.vr{width:1px;height:34px;background:var(--line);flex:none}
+.stop{height:46px;padding:0 16px;border-radius:14px;background:var(--bad);color:#fff;font-weight:700;font-size:16px;gap:9px;flex:none}
+.stop i{width:12px;height:12px;border-radius:3px;background:#fff}
+kbd{font:inherit;font-size:12px;font-weight:600;padding:0 6px;border-radius:6px;line-height:19px;background:#ffffff2e;direction:ltr}
+.browser{position:absolute;top:104px;left:50%;transform:translateX(-50%);width:640px;height:284px;background:#1b1c21;border:1px solid #34353d;border-radius:12px;overflow:hidden;color:#f2f2f3}
+.tabs{height:34px;background:#24252b;display:flex;align-items:center;gap:6px;padding:0 12px;direction:ltr}
+.tabs i{width:10px;height:10px;border-radius:50%;background:#4a4b54}
+.tabs span{margin-left:14px;font-size:12px;color:#a9a9b1;background:#1b1c21;border-radius:7px;padding:2px 14px}
+.form{padding:16px 96px}
+.form h5{font-size:18px;margin-bottom:12px}
+.fl{display:grid;grid-template-columns:84px 1fr;align-items:center;margin-bottom:10px;font-size:13.5px;color:#a9a9b1}
+.in{height:36px;border:1px solid #3b3c45;border-radius:9px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;color:#f2f2f3}
+.in .ic{color:#4cc38a}
+.ck{display:flex;gap:10px;align-items:center;justify-self:start;color:#f2f2f3;padding:4px 10px;border-radius:10px;outline:2px solid var(--co);outline-offset:1px;background:var(--co-halo)}
+.ck i{width:18px;height:18px;border-radius:5px;border:2px solid #8a8b93}
+.send{justify-self:start;background:#3a3b44;color:#f2f2f3;border-radius:9px;padding:7px 22px}
+.cursor{position:absolute;z-index:1;display:flex;align-items:flex-start;direction:ltr;filter:drop-shadow(0 4px 8px #000a)}
+.cursor span{font-size:12px;font-weight:700;background:var(--co);color:var(--co-ink);border-radius:8px;padding:0 9px;margin:24px 0 0 -6px;line-height:20px}
+.cursor path{fill:var(--co);stroke:#fff;stroke-width:1.6}
+.note{position:absolute;right:22px;bottom:52px;font-size:12.5px;color:var(--co-tx);background:var(--p1);border:1px solid var(--co-line);border-radius:12px;padding:4px 12px}
+.bars{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:14px}
+.bars .screen{height:118px}
+.bars .bar{width:660px}
+.bars figcaption{margin-bottom:8px}
+
+/* ----- הפעלה ראשונה ----- */
+.first{padding:0 16px 18px}
+.lang{position:absolute;top:14px;left:14px;height:34px;padding:0 12px;gap:6px;border-radius:12px;border:1px solid var(--line);color:var(--tx2);font-size:13px}
+.hero{position:relative;height:124px;margin-top:34px;display:grid;place-items:center;flex:none}
+.hero .braid{position:absolute;left:0;top:34px}
+.hero .face{position:relative}
+.first h2{font-size:26px;font-weight:700;text-align:center;line-height:1.3;margin-top:10px}
+.lede{font-size:14px;color:var(--tx2);text-align:center;max-width:390px;margin:4px auto 0;text-wrap:balance}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.fields span{display:block;font-size:12.5px;color:var(--tx2);font-weight:600;margin-bottom:5px}
+.inp{height:42px;border-radius:14px;background:var(--p1);border:1px solid var(--line2);display:flex;align-items:center;justify-content:space-between;padding:0 13px;font-size:14.5px}
+.inp .ic{color:var(--tx2)}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;margin:20px 2px 9px}
+.sec-h b{font-size:15px}
+.sec-h span{font-size:12.5px;color:var(--tx3)}
+.modes{display:flex;flex-direction:column;gap:8px}
+.modes .mode{padding:12px 14px}
+.btn.big{height:52px;border-radius:16px;font-size:16.5px;width:100%;margin-top:auto;flex:none}
+.foot{display:flex;justify-content:center;align-items:center;gap:6px;font-size:12.5px;color:var(--tx3);margin-top:10px}
+
+/* ----- רשימת ההגדרות ----- */
+.list{flex:1;min-height:0;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.grp{background:var(--p1);border:1px solid var(--line);border-radius:18px;overflow:hidden;flex:none}
+.li{display:flex;align-items:center;gap:12px;padding:9px 12px;min-height:60px;border-bottom:1px solid var(--hair)}
+.li:last-child{border-bottom:0}
+.li .mi{width:36px;height:36px}
+.li>div{flex:1;min-width:0}
+.li b{display:block;font-size:15px;font-weight:600;line-height:1.3}
+.li small{display:block;font-size:12.5px;color:var(--tx2);line-height:1.35}
+.li>.ic{color:var(--tx3)}
+.about{margin-top:auto;display:flex;align-items:center;justify-content:center;gap:8px;font-size:12.5px;color:var(--tx3)}
+
+/* ----- מודלים וחשבונות ----- */
+.note2{font-size:13px;color:var(--tx2);padding:0 2px}
+.seg.big span{padding:8px 0;font-size:14.5px}
+.acct{background:var(--p1);border:1px solid var(--line);border-radius:18px;overflow:hidden;flex:none}
+.acct-h{display:flex;align-items:center;gap:12px;padding:11px 12px;border-bottom:1px solid var(--hair)}
+.acct-h>div{flex:1;min-width:0}
+.acct-h b{display:block;font-size:15px;line-height:1.3}
+.acct-h small{display:block;font-size:12.5px;color:var(--tx2)}
+.chip{font-size:12px;font-weight:600;border-radius:8px;padding:0 8px;line-height:20px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+.chip.ok{color:var(--ok-tx);background:var(--ok-bg)}
+.chip.ok i{width:6px;height:6px;border-radius:50%;background:var(--ok)}
+.chip.co{color:var(--co-tx);background:var(--co-bg2)}
+.chip.nt{color:var(--tx2);background:var(--p2)}
+.mrow{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-bottom:1px solid var(--hair);font-size:14.5px}
+.mrow .t{margin-inline-start:auto}
+.mrow.off>bdi{color:var(--tx2)}
+.inuse{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--co-tx);margin-inline-start:4px}
+.inuse i{width:8px;height:8px;border-radius:var(--sq);background:var(--co)}
+.addm{display:flex;gap:8px;padding:10px 12px}
+.addm .inp{flex:1;height:40px;color:var(--tx3);font-size:14px;background:var(--bg)}
+.btn.s40{height:40px;border-radius:12px;font-size:14px;padding:0 14px}
+.acct-f{display:flex;gap:8px;padding:0 12px 12px}
+.lk{height:34px;padding:0 12px;font-size:13px;font-weight:600;gap:6px;border-radius:12px;color:var(--tx2);border:1px solid var(--line)}
+.lk.bad{color:var(--bad-tx)}
+.addacct{display:flex;align-items:center;gap:12px;padding:11px 12px;border:1px dashed var(--line2);border-radius:18px;flex:none}
+.addacct>div{flex:1}
+.addacct b{display:block;font-size:15px;font-weight:600;line-height:1.3}
+.addacct small{display:block;font-size:12.5px;color:var(--tx2)}
+.addacct>.ic{color:var(--tx3)}
+
+/* ----- ערכות צבעים ----- */
+.themes{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-bottom:46px}
+.th{background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:22px;overflow:hidden;display:flex;flex-direction:column}
+.th-h{display:block;width:100%;text-align:start;padding:12px 12px 11px;border-bottom:1px solid var(--hair);line-height:1.5}
+.th-n{display:flex;align-items:center;gap:7px}
+.th-n b{font-size:17px;font-weight:700}
+.th-on{display:none;margin-inline-start:auto;width:22px;height:22px;border-radius:var(--sq);background:var(--co);color:var(--co-ink);place-items:center}
+.th-h[aria-pressed="true"]{box-shadow:inset 0 3px 0 var(--co)}
+.th-h[aria-pressed="true"] .th-on{display:grid}
+.th-d{display:block;font-size:12.5px;color:var(--tx2);margin-top:1px;min-height:38px}
+.sws{display:flex;justify-content:space-between;margin-top:8px}
+.sws span{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--tx2)}
+.sws i{width:28px;height:28px;border-radius:var(--sq);box-shadow:inset 0 0 0 1px var(--line2)}
+.semc{display:flex;gap:6px;margin-top:10px;align-items:center}
+.semc .w{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--warn-tx);background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:8px;padding:0 9px;line-height:24px}
+.semc .w i{width:9px;height:9px;border-radius:var(--sq);border:2.5px solid var(--warn)}
+.semc .s{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#fff;background:var(--bad);border-radius:8px;padding:0 10px;line-height:26px}
+.semc .s i{width:8px;height:8px;border-radius:2px;background:#fff}
+.th .conv{flex:none;padding:11px;gap:9px;font-size:14px}
+.th .me{padding:7px 12px;max-width:100%}
+.th .ask.sm{padding:10px 11px 11px}
+.th .stage{height:auto;flex:1;padding:12px 12px 14px}
+.th .cap{min-height:0}
+.th .cap p{font-size:16px;max-width:none;margin-top:3px}
+.th .braid{margin-top:6px}
+.th .ctl{gap:10px;margin-top:10px}
+.th .cb{width:44px;height:42px;border-radius:14px;margin-bottom:0}
+.th .cb.end{width:62px}
+
+/* ----- כללי: בוחר הערכות ----- */
+.gh{display:flex;align-items:baseline;justify-content:space-between;margin:6px 2px 0}
+.gh b{font-size:15px}
+.gh span{font-size:12.5px;color:var(--tx3)}
+.tg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tt.wide{grid-column:1/-1}
+.tt{flex-direction:column;align-items:stretch;gap:5px;font-size:12.5px;color:var(--tx2);text-align:center}
+.pv{height:72px;border-radius:14px;background:var(--bg);border:1px solid var(--line2);position:relative;overflow:hidden;display:grid;place-items:center}
+.pv .braid{position:absolute;left:0;top:50%;margin-top:-18px}
+.pv .face{position:relative}
+.tt[aria-pressed="true"]{color:var(--tx);font-weight:600}
+.tt[aria-pressed="true"] .pv{box-shadow:0 0 0 2px var(--p1),0 0 0 4px var(--co)}
+.pvk{display:none;position:absolute;top:5px;left:5px;width:18px;height:18px;border-radius:var(--sq);background:var(--co);color:var(--co-ink);place-items:center}
+.tt[aria-pressed="true"] .pvk{display:grid}
+.keep{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--tx2);padding:0 2px}
+.keep i{flex:none;width:9px;height:9px;border-radius:var(--sq);margin-top:5px}
+
+/* ----- איך בנויה ערכה ----- */
+.spec{width:480px;height:760px;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:22px;padding:16px 18px;display:flex;flex-direction:column;overflow:hidden}
+.spec h3{font-size:17px;font-weight:700}
+.spec p{font-size:13px;color:var(--tx2)}
+.vars{margin-top:8px;display:grid;grid-template-columns:auto 1fr auto;column-gap:10px;align-items:center;font-size:13px}
+.vars code,.rules code{font-family:ui-monospace,Consolas,"DejaVu Sans Mono",monospace;font-size:12.5px}
+.vars code{direction:ltr;text-align:left;line-height:24px}
+.rules code{color:var(--tx)}
+.vars span{color:var(--tx2)}
+.vars i{width:36px;height:16px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--line2)}
+.rules{list-style:none;margin-top:9px;padding-top:9px;border-top:1px solid var(--hair);display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--tx2)}
+.rules li{display:flex;gap:8px}
+.rules i{flex:none;width:9px;height:9px;border-radius:var(--sq);margin-top:6px}
+.rules b{color:var(--tx);font-weight:600}
+.ct{width:100%;border-collapse:collapse;margin-top:9px;font-size:12.5px;border-top:1px solid var(--hair)}
+.ct th{font-weight:600;color:var(--tx2);text-align:center;padding:7px 0 3px;font-size:12px}
+.ct td{text-align:center;padding:1px 0;color:var(--tx)}
+.ct th:first-child,.ct td:first-child{text-align:start}
+.ct td span{display:inline-flex;align-items:center;gap:7px}
+.ct td i{width:9px;height:9px;border-radius:var(--sq);background:var(--co)}
+
+/* ----- מה השתנה ----- */
+.changes{background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:22px;padding:22px 34px 26px}
+.ch-h{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.changes h2{font-size:26px;line-height:1.25}
+.changes .lines p{font-size:15px;margin-bottom:5px;color:var(--tx)}
+.changes .lines p:last-child{margin-bottom:0}
+.changes .lines b{font-weight:700}
+.changes .lines b.c{color:var(--co-tx)}
+
+/* ----- תנועה: כל פריים קריא גם לבד ----- */
+@keyframes ring-in{50%{transform:scale(.955)}}
+@keyframes ring-out{50%{transform:scale(1.035);opacity:.6}}
+@keyframes orbit{from{stroke-dashoffset:-6}to{stroke-dashoffset:-106}}
+@keyframes sway{50%{transform:scaleY(.64)}}
+@keyframes pulse{50%{opacity:.3}}
+@keyframes knot{50%{box-shadow:0 0 0 7px transparent}}
+@keyframes frame{50%{box-shadow:inset 0 0 20px var(--co-halo)}}
+@keyframes wink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.12)}}
+@keyframes talk{50%{transform:scaleY(.8)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<radialGradient id="fshade" cx="34%" cy="24%" r="92%"><stop offset="0" stop-color="#fff" stop-opacity=".78"/><stop offset=".22" stop-color="#fff" stop-opacity=".3"/><stop offset=".48" stop-color="#fff" stop-opacity="0"/><stop offset=".48" stop-color="#000" stop-opacity="0"/><stop offset=".78" stop-color="#000" stop-opacity=".24"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol><symbol id="i-hang" viewBox="0 0 24 24"><path d="M2.8 14.6c5-5.4 13.4-5.4 18.4 0l-2.4 2.6-3.4-1.9v-2.7a10 10 0 0 0-6.8 0v2.7l-3.4 1.9z"/></symbol><symbol id="i-kbd" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="3"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14h8"/></symbol><symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol><symbol id="i-chev-l" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol><symbol id="i-chev-d" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.6-3.4 7.7-8 9-4.6-1.3-8-4.4-8-9V6z"/></symbol><symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3L5 13.5h6L10.5 21 19 10h-6z"/></symbol><symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2.5"/><path d="M8.5 20h7M12 16.5V20"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol><symbol id="i-memory" viewBox="0 0 24 24"><path d="M12 5.200c-.9-1.500-3.600-1.500-4.300.6-2 .1-3.300 2-2.600 3.900-1.500 1.100-1.500 3.400.2 4.500-.3 2.300 1.900 3.900 3.800 3.200.5 1.600 2.100 2 2.900 1.400M12 5.200c.9-1.500 3.600-1.500 4.300.6 2 .1 3.300 2 2.600 3.900 1.500 1.100 1.500 3.400-.2 4.500.3 2.300-1.900 3.900-3.800 3.200-.5 1.600-2.100 2-2.900 1.400M12 5.200v13.600M12 9.800c-1.300 0-2.300-.7-2.700-1.800M12 14c1.300 0 2.300.7 2.700 1.800"/></symbol><symbol id="i-devices" viewBox="0 0 24 24"><rect x="2.5" y="5" width="13" height="9" rx="1.6"/><path d="M1.5 17h12"/><rect x="17" y="9" width="5" height="10.5" rx="1.3"/></symbol><symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6.5 8h11v3a5.5 5.5 0 0 1-11 0zM12 16.5V21"/></symbol><symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></symbol><symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5h10a4 4 0 0 0 .6-7.95 5.6 5.6 0 0 0-10.9-1.2A4.6 4.6 0 0 0 7 18.5z"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.5l8.5 14.5h-17zM12 10v4.5M12 17.2h.01"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 7L4 11l4 4M4 11h10.5a5 5 0 0 1 0 10H11"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.7 2.9 2.7 14.1 0 17M12 3.5c-2.7 2.9-2.7 14.1 0 17"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><path d="M10.11 5.16L10.69 2.69L13.31 2.69L13.89 5.16L15.50 5.82L17.65 4.49L19.51 6.35L18.18 8.50L18.84 10.11L21.31 10.69L21.31 13.31L18.84 13.89L18.18 15.50L19.51 17.65L17.65 19.51L15.50 18.18L13.89 18.84L13.31 21.31L10.69 21.31L10.11 18.84L8.50 18.18L6.35 19.51L4.49 17.65L5.82 15.50L5.16 13.89L2.69 13.31L2.69 10.69L5.16 10.11L5.82 8.50L4.49 6.35L6.35 4.49L8.50 5.82Z"/><circle cx="12" cy="12" r="2.9"/></symbol>
+</defs></svg>
+<main class="board">
+<div class="top">
+  <div><h1>WitMesh · <span>שני קולות, חוט אחד</span></h1><p>סבב 2: ליטוש הכיוון שנבחר · בגודל אמיתי · ערכת ברירת המחדל: קורל כהה</p></div>
+  <div class="legend">
+    <span><i style="background:var(--you)"></i>הקול שלך</span>
+    <span><i style="background:var(--co)"></i>הסוכן</span>
+    <span><i style="background:var(--warn)"></i>מחכה לך</span>
+    <span><i style="background:var(--bad)"></i>עצירה וניתוק</span>
+  </div>
+</div>
+
+<section class="row">
+  <figure><figcaption><span class="n">1</span><b>החלון הראשי</b><span>הפעולות הן קשרים על חוט; באישור החוט נעצר</span></figcaption><div class="win">
+<header class="hd">
+  <div class="who"><span class="hf"><svg class="face" width="40" height="40" viewBox="0 0 120 120" aria-hidden="true"><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey"><rect x="42.2" y="47.8" width="11.5" height="20.5" rx="5.8"/><rect x="66" y="44.8" width="12" height="23.5" rx="6"/></g></g></svg><i class="dot w"></i></span><div><b>Dana-PC</b><small>בחירה אוטומטית · <bdi dir="ltr">sonnet</bdi></small></div></div>
+  <div class="hd-end"><button class="ib" title="הגדרות"><svg class="ic" width="19" height="19" aria-hidden="true"><use href="#i-gear"/></svg></button></div>
+</header>
+<div class="conv">
+  <div class="day">היום · <bdi>14:32</bdi></div>
+  <div class="me">תמלא את טופס ההזמנה שפתוח בדפדפן: דנה לוי, מידה גדולה, עם עטיפת מתנה.</div>
+  <div class="ag">
+    <p>בטח. הטופס פתוח מולי, אני ממלא אותו עכשיו.</p>
+    <ol class="thread">
+      <li class="done"><i></i>צילמתי את המסך ומצאתי את הטופס</li>
+      <li class="done"><i></i>מילאתי שם ומידה</li>
+      <li class="done"><i></i>סימנתי עטיפת מתנה</li>
+      <li class="now hold"><i></i><span class="tool"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-monitor"/></svg>עובד על המסך · ממלא את הטופס<span class="held" title="מושהה עד שתענה"><u></u><u></u></span></span></li>
+      <li class="wait"><i></i><div class="ask">
+  <div class="ask-eb"><i></i>עצרתי לפני השליחה<span class="tag">שליחה</span></div>
+  <div class="ask-t"><b>לאשר את הפעולה?</b></div>
+  <div class="what"><b>שליחת ההזמנה באתר <bdi dir="ltr">shop.example</bdi></b><span>דנה לוי · מידה גדולה · עטיפת מתנה</span></div>
+  <p class="undo"><svg class="ic" width="15" height="15" aria-hidden="true"><use href="#i-alert"/></svg>אחרי השליחה אי אפשר לבטל מכאן.</p>
+  <div class="ask-b"><button class="btn yes">כן</button><button class="btn no">לא</button></div>
+</div></li>
+    </ol>
+  </div>
+</div>
+<div class="composer"><span class="ph">מה לעשות?</span><button class="mic" title="שיחה קולית"><svg class="ic" width="21" height="21" aria-hidden="true"><use href="#i-mic"/></svg></button></div>
+</div></figure>
+  <figure><figcaption><span class="n">2</span><b>שיחה קולית: שומע אותך</b><span>הכתובית נכתבת תוך כדי דיבור</span></figcaption><div class="win">
+<header class="hd">
+  <div class="who"><span class="hf"><svg class="face" width="40" height="40" viewBox="0 0 120 120" aria-hidden="true"><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey"><rect x="45.8" y="44" width="10.5" height="22" rx="5.2" transform="rotate(-8 51 55)"/><rect x="68" y="41" width="12" height="26" rx="6" transform="rotate(-8 74 54)"/></g></g></svg><i class="dot"></i></span><div><b>Dana-PC</b><small>שיחה קולית · <bdi dir="ltr">haiku</bdi></small></div></div>
+  <div class="hd-end"><span class="live"><i></i>בשיחה <bdi>01:24</bdi></span><button class="ib" title="הגדרות"><svg class="ic" width="19" height="19" aria-hidden="true"><use href="#i-gear"/></svg></button></div>
+</header>
+<div class="conv faded">
+  <div class="me">היי, שומעים אותי?</div>
+  <div class="ag"><p>שומע אותך מצוין. מה צריך?</p></div>
+  <div class="me">כמה מקום פנוי נשאר לי בדיסק?</div>
+  <div class="ag"><p>נשארו <bdi dir="ltr">182GB</bdi> פנויים מתוך <bdi dir="ltr">512GB</bdi>. התיקייה הכי כבדה היא <bdi dir="ltr">Downloads</bdi>.</p></div>
+</div>
+<div class="stage you">
+  <div class="cap"><small><i class="k y"></i>שומע אותך</small>
+    <p>תמצא לי שם את הקבצים הגדולים <span class="soft">שלא פתחתי כבר</span><span class="caret"></span></p></div>
+  <svg class="braid b-hear" width="440" height="84" viewBox="0 0 440 84" aria-hidden="true"><g class="by" stroke-width="3.3"><path d="M0 42C2.8 40.9 11.2 35.2 16.8 35.2M51.2 57.8C57.1 57.8 62.5 48.2 68.9 42C75.4 35.8 82.8 20.5 89.8 20.5M127.5 71.8C133.1 71.8 138.7 52.6 144.4 42C150.1 31.4 155.9 8.5 161.6 8.5M196.8 77.5C202.8 77.5 209.4 53.6 214.8 42C220.2 30.4 224.4 8.2 229.2 8.2M261 68C266.8 68 272.3 50.1 278.3 42C284.2 33.9 290.5 19.5 296.6 19.5M334.6 62.9C341.1 62.9 348.7 48 354.3 42C359.8 36 363.4 27 368 27M397.2 51.9C402.3 51.9 407.8 44.4 412.7 42C417.5 39.6 421.8 37.7 426.3 37.7C430.9 37.7 437.7 41.3 440 42"/></g><g class="ba" stroke-width="2.4"><path d="M0 42C2.8 42.5 11.2 44.8 16.8 44.8C22.4 44.8 27.8 43.6 33.6 42C39.3 40.4 45.3 35.4 51.2 35.4M89.8 51.9C96.7 51.9 104.3 45.7 110.6 42C116.9 38.3 121.9 29.7 127.5 29.7M161.6 55.8C167.4 55.8 173 46.7 178.9 42C184.7 37.3 190.8 27.3 196.8 27.3M229.2 56.8C234.1 56.8 238.4 46.9 243.7 42C249 37.1 255.2 27.7 261 27.7M296.6 55.1C302.7 55.1 308.5 46 314.9 42C321.2 38 328 31 334.6 31M368 50.5C372.5 50.5 376.8 44.4 381.7 42C386.5 39.6 392 36.2 397.2 36.2M426.3 44.4C430.9 44.4 437.7 42.4 440 42"/></g><g class="by" stroke-width="3.3"><path class="cs" stroke-width="7.3" d="M25.1 37.2C27.9 38.4 30.7 40.1 33.6 42C36.4 43.9 39.4 47.8 42.3 51.3M100.4 28.1C104 32.4 107.5 37.7 110.6 42C113.7 46.3 116.6 53.7 119.3 60.1M170.2 21C173.1 27.9 176 36.3 178.9 42C181.8 47.7 184.8 56.6 187.8 64.1M236.3 21.3C238.6 28.6 241.1 37 243.7 42C246.4 47 249.2 53.5 252.2 58.7M305.6 28.1C308.7 32.8 311.7 38.4 314.9 42C318 45.6 321.3 50.8 324.6 55.1M374.7 32.9C377 36.2 379.2 39.9 381.7 42C384.1 44.1 386.7 46.5 389.3 48.5"/><path d="M16.8 35.2C22.4 35.2 27.8 38.2 33.6 42C39.3 45.8 45.3 57.8 51.2 57.8M89.8 20.5C96.7 20.5 104.3 33.4 110.6 42C116.9 50.6 121.9 71.8 127.5 71.8M161.6 8.5C167.4 8.5 173 30.5 178.9 42C184.7 53.5 190.8 77.5 196.8 77.5M229.2 8.2C234.1 8.2 238.4 32 243.7 42C249 52 255.2 68 261 68M296.6 19.5C302.7 19.5 308.5 34.8 314.9 42C321.2 49.2 328 62.9 334.6 62.9M368 27C372.5 27 376.8 37.8 381.7 42C386.5 46.2 392 51.9 397.2 51.9"/></g><g class="ba" stroke-width="2.4"><path class="cs" stroke-width="6.4" d="M59.9 37.6C62.8 39 65.7 40.6 68.9 42C72.2 43.4 75.6 45.9 79.2 48M135.9 34.2C138.7 36.7 141.5 39.8 144.4 42C147.2 44.2 150.1 47.6 153 50.5M206 32.8C209.1 35.9 212.1 39.5 214.8 42C217.5 44.5 219.9 48.2 222.2 51.2M269.6 33.1C272.4 36.1 275.3 39.7 278.3 42C281.2 44.3 284.3 47.6 287.4 50.3M344.8 35.3C348.2 37.6 351.5 40.4 354.3 42C357.1 43.6 359.3 45.8 361.5 47.5M405 38.6C407.7 39.9 410.2 41.3 412.7 42C415.1 42.7 417.4 43.3 419.6 43.7"/><path d="M51.2 35.4C57.1 35.4 62.5 39.2 68.9 42C75.4 44.8 82.8 51.9 89.8 51.9M127.5 29.7C133.1 29.7 138.7 37.6 144.4 42C150.1 46.4 155.9 55.8 161.6 55.8M196.8 27.3C202.8 27.3 209.4 37.1 214.8 42C220.2 46.9 224.4 56.8 229.2 56.8M261 27.7C266.8 27.7 272.3 37.4 278.3 42C284.2 46.6 290.5 55.1 296.6 55.1M334.6 31C341.1 31 348.7 38.7 354.3 42C359.8 45.3 363.4 50.5 368 50.5M397.2 36.2C402.3 36.2 407.8 40.6 412.7 42C417.5 43.4 421.8 44.4 426.3 44.4"/></g></svg>
+  <div class="orb"><svg class="face" width="132" height="132" viewBox="0 0 120 120" aria-hidden="true"><g class="rg in ry"><path d="M60 10C98 10 110 22 110 60C110 98 98 110 60 110C22 110 10 98 10 60C10 22 22 10 60 10Z" stroke-width="2.8" opacity=".96"/><path d="M60 2.5C103.7 2.5 117.5 16.3 117.5 60C117.5 103.7 103.7 117.5 60 117.5C16.3 117.5 2.5 103.7 2.5 60C2.5 16.3 16.3 2.5 60 2.5Z" stroke-width="1.5" opacity=".42"/></g><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey"><rect x="45.8" y="44" width="10.5" height="22" rx="5.2" transform="rotate(-8 51 55)"/><rect x="68" y="41" width="12" height="26" rx="6" transform="rotate(-8 74 54)"/></g></g></svg></div>
+  <div class="ctl">
+    <button class="cb" title="השתקה"><svg class="ic" width="22" height="22" aria-hidden="true"><use href="#i-mic"/></svg><span>השתקה</span></button>
+    <button class="cb end" title="ניתוק"><svg class="ic" width="24" height="24" aria-hidden="true"><use href="#i-hang"/></svg><span>ניתוק</span></button>
+    <button class="cb" title="חזרה להקלדה"><svg class="ic" width="22" height="22" aria-hidden="true"><use href="#i-kbd"/></svg><span>להקלדה</span></button>
+  </div>
+</div>
+</div></figure>
+  <figure><figcaption><span class="n">2</span><b>שיחה קולית: עונה</b><span>המילים נדלקות בקצב הקול</span></figcaption><div class="win">
+<header class="hd">
+  <div class="who"><span class="hf"><svg class="face" width="40" height="40" viewBox="0 0 120 120" aria-hidden="true"><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey"><path class="eo" d="M41.5 62.5C41.5 47.9 56.5 47.9 56.5 62.5Q49 59.2 41.5 62.5Z" transform="rotate(-6 49 57)"/><path class="eo" d="M65.2 62C65.2 44.7 82.8 44.7 82.8 62Q74 58.1 65.2 62Z" transform="rotate(-6 74 55.5)"/></g></g></svg><i class="dot"></i></span><div><b>Dana-PC</b><small>שיחה קולית · <bdi dir="ltr">haiku</bdi></small></div></div>
+  <div class="hd-end"><span class="live"><i></i>בשיחה <bdi>01:24</bdi></span><button class="ib" title="הגדרות"><svg class="ic" width="19" height="19" aria-hidden="true"><use href="#i-gear"/></svg></button></div>
+</header>
+<div class="conv faded">
+  <div class="me">תמצא לי שם את הקבצים הגדולים שלא פתחתי כבר חצי שנה.</div>
+  <div class="ag"><ol class="thread">
+    <li class="done"><i></i>סרקתי את <bdi dir="ltr">~/Downloads</bdi> · 23 קבצים, <bdi dir="ltr">12GB</bdi></li>
+    <li class="wait"><i></i><div class="ask sm">
+  <div class="ask-t"><b>לאשר את הפעולה?</b><span class="tag">מחיקה</span></div>
+  <p class="txt"><b>העברת 23 הקבצים</b> לסל המחזור</p><p class="undo safe"><svg class="ic" width="15" height="15" aria-hidden="true"><use href="#i-undo"/></svg>אפשר לשחזר מסל המחזור.</p>
+  <div class="ask-b"><button class="btn yes">כן</button><button class="btn no">לא</button><span class="say">או לענות בקול</span></div>
+</div></li>
+  </ol></div>
+</div>
+<div class="stage agent">
+  <div class="cap"><small><i class="k a"></i>עונה · אפשר לקטוע בכל רגע</small>
+    <p>מצאתי 23 קבצים כאלה, ביחד 12&nbsp;ג׳יגה. <span class="soft">להעביר אותם לסל המחזור?</span></p></div>
+  <svg class="braid b-speak" width="440" height="84" viewBox="0 0 440 84" aria-hidden="true"><g class="by" stroke-width="2.4"><path d="M0 42C2.9 41.5 11.5 39.1 17.3 39.1M50.2 48.5C55.4 48.5 59.8 44.7 65.8 42C71.8 39.3 79.4 32.3 86.2 32.3M121.5 54C126.5 54 130.7 46.3 136.4 42C142.1 37.7 149.2 28.4 155.7 28.4M192.6 56.6C198.5 56.6 204.9 46.9 210.3 42C215.7 37.1 220.2 27.2 225.1 27.2M258.9 56.4C265.2 56.4 272.3 46.6 277.9 42C283.5 37.4 287.6 28.7 292.4 28.7M325.3 53.6C331.4 53.6 338.1 45.5 343.6 42C349.2 38.5 353.6 32.7 358.5 32.7M388.5 48.7C393.5 48.7 398 43.6 403.5 42C409.1 40.4 415.7 39 421.8 39C427.8 39 437 41.5 440 42"/></g><g class="ba" stroke-width="3.3"><path d="M0 42C2.9 43.2 11.5 49 17.3 49C23 49 29.1 45.3 34.6 42C40 38.7 45 29.1 50.2 29.1M86.2 60.6C93 60.6 100.7 49.9 106.6 42C112.5 34.1 116.5 13 121.5 13M155.7 74.9C162.1 74.9 168.8 53.4 175 42C181.1 30.6 186.7 6.7 192.6 6.7M225.1 77.8C230 77.8 234.2 53.8 239.8 42C245.5 30.2 252.5 7.2 258.9 7.2M292.4 71.7C297.3 71.7 301.5 51.4 307 42C312.5 32.6 319.2 15.4 325.3 15.4M358.5 61.4C363.5 61.4 368.4 47.1 373.4 42C378.4 36.9 383.4 30.6 388.5 30.6M421.8 46.9C427.8 46.9 437 42.8 440 42"/></g><g class="by" stroke-width="2.4"><path class="cs" stroke-width="6.4" d="M26 40C28.9 40.5 31.8 41.2 34.6 42C37.3 42.8 39.9 44.4 42.5 45.9M96.7 35.8C100.3 37.8 103.7 40.2 106.6 42C109.5 43.8 112 46.8 114.4 49.4M165.4 33.4C168.7 36.2 171.9 39.6 175 42C178 44.4 181 48 183.9 51.1M232.2 32.8C234.6 35.9 237 39.6 239.8 42C242.7 44.4 245.8 48 249.1 51M299.5 33.8C301.8 36.6 304.3 39.9 307 42C309.7 44.1 312.8 47 315.9 49.4M365.9 36.4C368.4 38.3 370.9 40.7 373.4 42C375.9 43.3 378.4 45 380.9 46.3"/><path d="M17.3 39.1C23 39.1 29.1 40.4 34.6 42C40 43.6 45 48.5 50.2 48.5M86.2 32.3C93 32.3 100.7 38.4 106.6 42C112.5 45.6 116.5 54 121.5 54M155.7 28.4C162.1 28.4 168.8 37.3 175 42C181.1 46.7 186.7 56.6 192.6 56.6M225.1 27.2C230 27.2 234.2 37.1 239.8 42C245.5 46.9 252.5 56.4 258.9 56.4M292.4 28.7C297.3 28.7 301.5 37.9 307 42C312.5 46.1 319.2 53.6 325.3 53.6M358.5 32.7C363.5 32.7 368.4 39.3 373.4 42C378.4 44.7 383.4 48.7 388.5 48.7"/></g><g class="ba" stroke-width="3.3"><path class="cs" stroke-width="7.3" d="M57.7 33.6C60.2 36.2 62.8 39.4 65.8 42C68.8 44.6 72.2 49.3 75.7 53.2M128.7 23.6C131.1 29.6 133.5 36.8 136.4 42C139.2 47.2 142.5 55.4 145.8 62.3M201.7 19.9C204.7 27.2 207.6 36.1 210.3 42C213 47.9 215.5 56.9 217.9 64.4M268.6 20.6C271.9 27.9 275.1 36.6 277.9 42C280.7 47.4 283.1 54.8 285.4 60.9M334.7 25.8C337.8 31.5 340.9 38.2 343.6 42C346.4 45.8 348.9 50.7 351.3 54.6M395.8 35.3C398.2 37.8 400.8 40.6 403.5 42C406.3 43.4 409.3 44.6 412.5 45.5"/><path d="M50.2 29.1C55.4 29.1 59.8 36.8 65.8 42C71.8 47.2 79.4 60.6 86.2 60.6M121.5 13C126.5 13 130.7 31.7 136.4 42C142.1 52.3 149.2 74.9 155.7 74.9M192.6 6.7C198.5 6.7 204.9 30.1 210.3 42C215.7 53.9 220.2 77.8 225.1 77.8M258.9 7.2C265.2 7.2 272.3 31.2 277.9 42C283.5 52.8 287.6 71.7 292.4 71.7M325.3 15.4C331.4 15.4 338.1 34.3 343.6 42C349.2 49.7 353.6 61.4 358.5 61.4M388.5 30.6C393.5 30.6 398 39.3 403.5 42C409.1 44.7 415.7 46.9 421.8 46.9"/></g></svg>
+  <div class="orb"><svg class="face" width="132" height="132" viewBox="0 0 120 120" aria-hidden="true"><g class="rg out ra"><path d="M60 10C98 10 110 22 110 60C110 98 98 110 60 110C22 110 10 98 10 60C10 22 22 10 60 10Z" stroke-width="3" opacity=".96"/><path d="M60 2.5C103.7 2.5 117.5 16.3 117.5 60C117.5 103.7 103.7 117.5 60 117.5C16.3 117.5 2.5 103.7 2.5 60C2.5 16.3 16.3 2.5 60 2.5Z" stroke-width="1.8" opacity=".45"/></g><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey talk"><path class="eo" d="M41.5 62.5C41.5 47.9 56.5 47.9 56.5 62.5Q49 59.2 41.5 62.5Z" transform="rotate(-6 49 57)"/><path class="eo" d="M65.2 62C65.2 44.7 82.8 44.7 82.8 62Q74 58.1 65.2 62Z" transform="rotate(-6 74 55.5)"/></g></g></svg></div>
+  <div class="ctl">
+    <button class="cb" title="השתקה"><svg class="ic" width="22" height="22" aria-hidden="true"><use href="#i-mic"/></svg><span>השתקה</span></button>
+    <button class="cb end" title="ניתוק"><svg class="ic" width="24" height="24" aria-hidden="true"><use href="#i-hang"/></svg><span>ניתוק</span></button>
+    <button class="cb" title="חזרה להקלדה"><svg class="ic" width="22" height="22" aria-hidden="true"><use href="#i-kbd"/></svg><span>להקלדה</span></button>
+  </div>
+</div>
+</div></figure>
+</section>
+
+<div class="cap-h"><span class="n">2</span><b>מצבי השיחה</b>צבע אומר מי מדבר; החוט שמתנפח הוא של מי שמדבר עכשיו</div>
+<section class="strip"><div class="tile"><svg class="face" width="92" height="92" viewBox="0 0 120 120" aria-hidden="true"><g class="rg in slow ry"><path d="M60 10C98 10 110 22 110 60C110 98 98 110 60 110C22 110 10 98 10 60C10 22 22 10 60 10Z" stroke-width="2.4" opacity=".9"/></g><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey"><rect x="45.8" y="44" width="10.5" height="22" rx="5.2" transform="rotate(-8 51 55)"/><rect x="68" y="41" width="12" height="26" rx="6" transform="rotate(-8 74 54)"/></g></g></svg><svg class="braid b-rest" width="208" height="44" viewBox="0 0 208 44" aria-hidden="true"><g class="by" stroke-width="1.9"><path d="M0 22C3.5 21.8 13.9 20.6 20.8 20.6M62.4 24.8C69.3 24.8 76.3 23 83.2 22C90.1 21 97.1 18.8 104 18.8M145.6 24.8C152.5 24.8 159.5 22.7 166.4 22C173.3 21.3 180.3 20.6 187.2 20.6C194.1 20.6 204.5 21.8 208 22"/></g><g class="ba" stroke-width="1.9"><path d="M0 22C3.5 22.2 13.9 23.4 20.8 23.4C27.7 23.4 34.7 22.7 41.6 22C48.5 21.3 55.5 19.2 62.4 19.2M104 25.2C110.9 25.2 117.9 23 124.8 22C131.7 21 138.7 19.2 145.6 19.2M187.2 23.4C194.1 23.4 204.5 22.2 208 22"/></g><g class="by" stroke-width="1.9"><path class="cs" stroke-width="5.9" d="M31.2 21C34.7 21.3 38.1 21.6 41.6 22C45.1 22.4 48.5 23 52 23.7M114.4 20C117.9 20.7 121.3 21.5 124.8 22C128.3 22.5 131.7 23.2 135.2 23.8"/><path d="M20.8 20.6C27.7 20.6 34.7 21.3 41.6 22C48.5 22.7 55.5 24.8 62.4 24.8M104 18.8C110.9 18.8 117.9 21 124.8 22C131.7 23 138.7 24.8 145.6 24.8"/></g><g class="ba" stroke-width="1.9"><path class="cs" stroke-width="5.9" d="M72.8 20.2C76.3 20.8 79.7 21.5 83.2 22C86.7 22.5 90.1 23.3 93.6 24M156 20.3C159.5 21 162.9 21.6 166.4 22C169.9 22.4 173.3 22.7 176.8 23"/><path d="M62.4 19.2C69.3 19.2 76.3 21 83.2 22C90.1 23 97.1 25.2 104 25.2M145.6 19.2C152.5 19.2 159.5 21.3 166.4 22C173.3 22.7 180.3 23.4 187.2 23.4"/></g></svg><b>מקשיב</b><span>שני החוטים רפויים. עיניים פקוחות, טבעת אחת שקטה.</span></div><div class="tile"><svg class="face" width="92" height="92" viewBox="0 0 120 120" aria-hidden="true"><g class="rg in ry"><path d="M60 10C98 10 110 22 110 60C110 98 98 110 60 110C22 110 10 98 10 60C10 22 22 10 60 10Z" stroke-width="2.8" opacity=".96"/><path d="M60 2.5C103.7 2.5 117.5 16.3 117.5 60C117.5 103.7 103.7 117.5 60 117.5C16.3 117.5 2.5 103.7 2.5 60C2.5 16.3 16.3 2.5 60 2.5Z" stroke-width="1.5" opacity=".42"/></g><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey"><rect x="45.8" y="44" width="10.5" height="22" rx="5.2" transform="rotate(-8 51 55)"/><rect x="68" y="41" width="12" height="26" rx="6" transform="rotate(-8 74 54)"/></g></g></svg><svg class="braid b-hear" width="208" height="44" viewBox="0 0 208 44" aria-hidden="true"><g class="by" stroke-width="2.8"><path d="M0 22C1.6 21.4 6.3 18.5 9.5 18.5M27.7 29C30.6 29 33.3 24.6 36.4 22C39.6 19.4 43.3 13.1 46.8 13.1M66.1 32.5C69.2 32.5 72.2 26.1 75.2 22C78.1 17.9 80.9 7.8 83.7 7.8M102.6 39.5C106.1 39.5 109.1 27.7 113 22C116.9 16.3 121.8 5.3 126.2 5.3M151.9 36C156.1 36 160.3 25.9 164.5 22C168.6 18.1 172.7 12.6 176.9 12.6M198.6 25.1C201.7 25.1 206.4 22.5 208 22"/></g><g class="ba" stroke-width="2"><path d="M0 22C1.6 22.3 6.3 23.6 9.5 23.6C12.6 23.6 15.9 22.9 18.9 22C22 21.1 24.8 18.4 27.7 18.4M46.8 27.2C50.2 27.2 53.9 23.9 57.1 22C60.3 20.1 63.1 15.7 66.1 15.7M83.7 29C86.6 29 89.1 24.4 92.3 22C95.4 19.6 99.2 14.8 102.6 14.8M126.2 28.9C130.6 28.9 135.1 24.1 139.4 22C143.7 19.9 147.8 16.2 151.9 16.2M176.9 25.9C181 25.9 185.6 22.9 189.2 22C192.8 21.1 195.5 20.4 198.6 20.4C201.7 20.4 206.4 21.7 208 22"/></g><g class="by" stroke-width="2.8"><path class="cs" stroke-width="6.8" d="M14.3 19.6C15.8 20.3 17.4 21.1 18.9 22C20.5 22.9 21.9 24.6 23.4 26.1M52 16.4C53.8 18.2 55.5 20.4 57.1 22C58.7 23.6 60.2 26.2 61.7 28.5M87.9 12.9C89.3 15.8 90.7 19.4 92.3 22C93.8 24.6 95.6 29 97.3 32.7M132.8 11.7C135.1 15.3 137.3 19.4 139.4 22C141.5 24.6 143.6 28 145.7 30.9M183.2 16.5C185.3 18.6 187.4 21 189.2 22C191 23 192.6 23.8 194.1 24.4"/><path d="M9.5 18.5C12.6 18.5 15.9 20.3 18.9 22C22 23.7 24.8 29 27.7 29M46.8 13.1C50.2 13.1 53.9 18.8 57.1 22C60.3 25.2 63.1 32.5 66.1 32.5M83.7 7.8C86.6 7.8 89.1 16.7 92.3 22C95.4 27.3 99.2 39.5 102.6 39.5M126.2 5.3C130.6 5.3 135.1 16.9 139.4 22C143.7 27.1 147.8 36 151.9 36M176.9 12.6C181 12.6 185.6 19.9 189.2 22C192.8 24.1 195.5 25.1 198.6 25.1"/></g><g class="ba" stroke-width="2"><path class="cs" stroke-width="6" d="M32 19.7C33.4 20.4 34.8 21.3 36.4 22C38 22.7 39.7 24 41.5 25.1M70.7 18C72.2 19.3 73.7 20.9 75.2 22C76.6 23.1 78.1 24.8 79.5 26.3M107.7 17.5C109.3 19 111.1 20.8 113 22C115 23.2 117.2 24.9 119.4 26.3M158.2 18.5C160.3 19.8 162.4 21.2 164.5 22C166.6 22.8 168.6 23.8 170.7 24.6"/><path d="M27.7 18.4C30.6 18.4 33.3 20.5 36.4 22C39.6 23.5 43.3 27.2 46.8 27.2M66.1 15.7C69.2 15.7 72.2 19.8 75.2 22C78.1 24.2 80.9 29 83.7 29M102.6 14.8C106.1 14.8 109.1 19.6 113 22C116.9 24.4 121.8 28.9 126.2 28.9M151.9 16.2C156.1 16.2 160.3 20.4 164.5 22C168.6 23.6 172.7 25.9 176.9 25.9"/></g></svg><b>שומע אותך</b><span>החוט שלך מתנפח, הטבעות נכנסות פנימה.</span></div><div class="tile"><svg class="face" width="92" height="92" viewBox="0 0 120 120" aria-hidden="true"><g class="ra"><path d="M60 8C99.5 8 112 20.5 112 60C112 99.5 99.5 112 60 112C20.5 112 8 99.5 8 60C8 20.5 20.5 8 60 8Z" stroke-opacity=".22" stroke-width="3"/><path class="orbit" d="M60 8C99.5 8 112 20.5 112 60C112 99.5 99.5 112 60 112C20.5 112 8 99.5 8 60C8 20.5 20.5 8 60 8Z" pathLength="100" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="22 78" stroke-dashoffset="-6"/></g><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey"><rect x="57.2" y="39" width="7.5" height="13" rx="3.8" transform="rotate(-30 61 45.5)"/><rect x="75" y="36" width="9" height="16" rx="4.5" transform="rotate(-30 79.5 44)"/></g></g></svg><svg class="braid b-think" width="208" height="44" viewBox="0 0 208 44" aria-hidden="true"><g class="by" stroke-width="2.1"><path d="M0 22C1 21.6 3.9 19.4 5.8 19.4M17.3 25.7C19.3 25.7 21.2 23.3 23.1 22C25 20.7 27 17.7 28.9 17.7M40.4 26.8C42.4 26.8 44.3 23.6 46.2 22C48.1 20.4 50.1 16.9 52 16.9M63.6 27.3C65.5 27.3 67.4 23.8 69.3 22C71.3 20.2 73.2 16.5 75.1 16.5M86.7 27.6C88.6 27.6 90.5 23.9 92.4 22C94.4 20.1 96.3 16.3 98.2 16.3M109.8 27.7C111.7 27.7 113.6 23.9 115.6 22C117.5 20.1 119.4 16.4 121.3 16.4M132.9 27.5C134.8 27.5 136.7 23.8 138.7 22C140.6 20.2 142.5 16.7 144.4 16.7M156 27.1C157.9 27.1 159.9 23.6 161.8 22C163.7 20.4 165.6 17.2 167.6 17.2M179.1 26.3C181 26.3 183 23.3 184.9 22C186.8 20.7 188.7 18.3 190.7 18.3M202.2 24.6C204.1 24.6 207 22.4 208 22"/></g><g class="ba" stroke-width="2.1"><path d="M0 22C1 22.4 3.9 24.6 5.8 24.6C7.7 24.6 9.6 23.1 11.6 22C13.5 20.9 15.4 18.3 17.3 18.3M28.9 26.3C30.8 26.3 32.7 23.5 34.7 22C36.6 20.5 38.5 17.2 40.4 17.2M52 27.1C53.9 27.1 55.9 23.7 57.8 22C59.7 20.3 61.6 16.7 63.6 16.7M75.1 27.5C77 27.5 79 23.9 80.9 22C82.8 20.1 84.7 16.4 86.7 16.4M98.2 27.7C100.1 27.7 102.1 23.9 104 22C105.9 20.1 107.9 16.3 109.8 16.3M121.3 27.6C123.3 27.6 125.2 23.9 127.1 22C129 20.1 131 16.5 132.9 16.5M144.4 27.3C146.4 27.3 148.3 23.7 150.2 22C152.1 20.3 154.1 16.9 156 16.9M167.6 26.8C169.5 26.8 171.4 23.5 173.3 22C175.3 20.5 177.2 17.7 179.1 17.7M190.7 25.7C192.6 25.7 194.5 23.1 196.4 22C198.4 20.9 200.3 19.4 202.2 19.4C204.1 19.4 207 21.6 208 22"/></g><g class="by" stroke-width="2.1"><path class="cs" stroke-width="6.1" d="M8.7 20.3C9.6 20.8 10.6 21.5 11.6 22C12.5 22.5 13.5 23.5 14.4 24.2M31.8 19.3C32.7 20.2 33.7 21.2 34.7 22C35.6 22.8 36.6 24 37.6 25M54.9 18.8C55.9 19.9 56.8 21.1 57.8 22C58.7 22.9 59.7 24.2 60.7 25.3M78 18.5C79 19.7 79.9 21.1 80.9 22C81.9 22.9 82.8 24.3 83.8 25.5M101.1 18.4C102.1 19.6 103 21.1 104 22C105 22.9 105.9 24.4 106.9 25.6M124.2 18.5C125.2 19.7 126.1 21.1 127.1 22C128.1 22.9 129 24.3 130 25.5M147.3 18.7C148.3 19.8 149.3 21.1 150.2 22C151.2 22.9 152.1 24.1 153.1 25.2M170.4 19C171.4 20 172.4 21.2 173.3 22C174.3 22.8 175.3 23.8 176.2 24.7M193.6 19.8C194.5 20.5 195.5 21.5 196.4 22C197.4 22.5 198.4 23.2 199.3 23.7"/><path d="M5.8 19.4C7.7 19.4 9.6 20.9 11.6 22C13.5 23.1 15.4 25.7 17.3 25.7M28.9 17.7C30.8 17.7 32.7 20.5 34.7 22C36.6 23.5 38.5 26.8 40.4 26.8M52 16.9C53.9 16.9 55.9 20.3 57.8 22C59.7 23.7 61.6 27.3 63.6 27.3M75.1 16.5C77 16.5 79 20.1 80.9 22C82.8 23.9 84.7 27.6 86.7 27.6M98.2 16.3C100.1 16.3 102.1 20.1 104 22C105.9 23.9 107.9 27.7 109.8 27.7M121.3 16.4C123.3 16.4 125.2 20.1 127.1 22C129 23.9 131 27.5 132.9 27.5M144.4 16.7C146.4 16.7 148.3 20.3 150.2 22C152.1 23.7 154.1 27.1 156 27.1M167.6 17.2C169.5 17.2 171.4 20.5 173.3 22C175.3 23.5 177.2 26.3 179.1 26.3M190.7 18.3C192.6 18.3 194.5 20.9 196.4 22C198.4 23.1 200.3 24.6 202.2 24.6"/></g><g class="ba" stroke-width="2.1"><path class="cs" stroke-width="6.1" d="M20.2 19.6C21.2 20.4 22.1 21.3 23.1 22C24.1 22.7 25 23.8 26 24.7M43.3 19C44.3 20 45.3 21.2 46.2 22C47.2 22.8 48.1 24.1 49.1 25.2M66.4 18.6C67.4 19.8 68.4 21.1 69.3 22C70.3 22.9 71.3 24.3 72.2 25.4M89.6 18.5C90.5 19.6 91.5 21.1 92.4 22C93.4 22.9 94.4 24.4 95.3 25.6M112.7 18.4C113.6 19.6 114.6 21.1 115.6 22C116.5 22.9 117.5 24.4 118.4 25.5M135.8 18.6C136.7 19.7 137.7 21.1 138.7 22C139.6 22.9 140.6 24.2 141.6 25.4M158.9 18.8C159.9 19.9 160.8 21.2 161.8 22C162.7 22.8 163.7 24 164.7 25M182 19.3C183 20.2 183.9 21.3 184.9 22C185.9 22.7 186.8 23.6 187.8 24.4"/><path d="M17.3 18.3C19.3 18.3 21.2 20.7 23.1 22C25 23.3 27 26.3 28.9 26.3M40.4 17.2C42.4 17.2 44.3 20.4 46.2 22C48.1 23.6 50.1 27.1 52 27.1M63.6 16.7C65.5 16.7 67.4 20.2 69.3 22C71.3 23.8 73.2 27.5 75.1 27.5M86.7 16.4C88.6 16.4 90.5 20.1 92.4 22C94.4 23.9 96.3 27.7 98.2 27.7M109.8 16.3C111.7 16.3 113.6 20.1 115.6 22C117.5 23.9 119.4 27.6 121.3 27.6M132.9 16.5C134.8 16.5 136.7 20.2 138.7 22C140.6 23.8 142.5 27.3 144.4 27.3M156 16.9C157.9 16.9 159.9 20.4 161.8 22C163.7 23.6 165.6 26.8 167.6 26.8M179.1 17.7C181 17.7 183 20.7 184.9 22C186.8 23.3 188.7 25.7 190.7 25.7"/></g></svg><b>חושב</b><span>החוטים נשזרים בצפיפות. קטע אור מקיף את הדמות.</span></div><div class="tile"><svg class="face" width="92" height="92" viewBox="0 0 120 120" aria-hidden="true"><g class="rg out ra"><path d="M60 10C98 10 110 22 110 60C110 98 98 110 60 110C22 110 10 98 10 60C10 22 22 10 60 10Z" stroke-width="3" opacity=".96"/><path d="M60 2.5C103.7 2.5 117.5 16.3 117.5 60C117.5 103.7 103.7 117.5 60 117.5C16.3 117.5 2.5 103.7 2.5 60C2.5 16.3 16.3 2.5 60 2.5Z" stroke-width="1.8" opacity=".45"/></g><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey talk"><path class="eo" d="M41.5 62.5C41.5 47.9 56.5 47.9 56.5 62.5Q49 59.2 41.5 62.5Z" transform="rotate(-6 49 57)"/><path class="eo" d="M65.2 62C65.2 44.7 82.8 44.7 82.8 62Q74 58.1 65.2 62Z" transform="rotate(-6 74 55.5)"/></g></g></svg><svg class="braid b-speak" width="208" height="44" viewBox="0 0 208 44" aria-hidden="true"><g class="by" stroke-width="2"><path d="M0 22C1.7 21.7 7 20.3 10.5 20.3M30.9 25.9C34.3 25.9 37.8 23.5 40.9 22C44 20.5 46.7 16.6 49.7 16.6M71 28.5C75.2 28.5 80.2 24.3 83.6 22C87.1 19.7 89 14.9 91.7 14.9M110.4 29.2C113.9 29.2 117.2 24.3 121.1 22C125 19.7 129.6 15.3 133.9 15.3M155.1 27.6C157.9 27.6 160.3 23.6 163.5 22C166.7 20.4 170.8 17.9 174.5 17.9M196.7 23.8C200.5 23.8 206.1 22.3 208 22"/></g><g class="ba" stroke-width="2.8"><path d="M0 22C1.7 22.5 7 24.8 10.5 24.8C14 24.8 17.5 23.8 20.9 22C24.3 20.2 27.6 14 30.9 14M49.7 34.7C52.6 34.7 54.8 26.7 58.4 22C62 17.3 66.8 6.3 71 6.3M91.7 38.3C94.4 38.3 96.6 27.1 99.7 22C102.8 16.9 106.8 7.9 110.4 7.9M133.9 33.5C138.1 33.5 143.1 25.6 146.7 22C150.2 18.4 152.3 11.9 155.1 11.9M174.5 31.4C178.1 31.4 181.7 24.3 185.4 22C189.1 19.7 192.9 17.6 196.7 17.6C200.5 17.6 206.1 21.3 208 22"/></g><g class="by" stroke-width="2"><path class="cs" stroke-width="6" d="M15.7 20.8C17.5 21.1 19.2 21.5 20.9 22C22.6 22.5 24.3 23.4 26 24.3M53.8 18.6C55.2 19.7 56.6 21 58.4 22C60.2 23 62.3 24.6 64.5 26M95.5 17.5C96.8 19 98.1 20.8 99.7 22C101.3 23.2 103 25 104.9 26.5M140.5 17.9C142.8 19.3 144.9 21 146.7 22C148.4 23 149.8 24.4 151.1 25.5M179.9 19.6C181.7 20.5 183.6 21.5 185.4 22C187.3 22.5 189.2 22.9 191 23.3"/><path d="M10.5 20.3C14 20.3 17.5 21.1 20.9 22C24.3 22.9 27.6 25.9 30.9 25.9M49.7 16.6C52.6 16.6 54.8 20 58.4 22C62 24 66.8 28.5 71 28.5M91.7 14.9C94.4 14.9 96.6 19.6 99.7 22C102.8 24.4 106.8 29.2 110.4 29.2M133.9 15.3C138.1 15.3 143.1 20 146.7 22C150.2 24 152.3 27.6 155.1 27.6M174.5 17.9C178.1 17.9 181.7 21 185.4 22C189.1 23 192.9 23.8 196.7 23.8"/></g><g class="ba" stroke-width="2.8"><path class="cs" stroke-width="6.8" d="M36 16.7C37.7 18.3 39.4 20.3 40.9 22C42.5 23.7 43.9 26.9 45.4 29.6M77.6 12.1C79.8 15.4 81.9 19.3 83.6 22C85.4 24.7 86.7 28.8 87.9 32.2M115.6 13.4C117.3 16.4 119.1 19.9 121.1 22C123 24.1 125.2 27 127.3 29.3M159.1 15.7C160.5 17.8 161.9 20.4 163.5 22C165.1 23.6 167 26 168.8 27.9"/><path d="M30.9 14C34.3 14 37.8 18.6 40.9 22C44 25.4 46.7 34.7 49.7 34.7M71 6.3C75.2 6.3 80.2 16.7 83.6 22C87.1 27.3 89 38.3 91.7 38.3M110.4 7.9C113.9 7.9 117.2 17.7 121.1 22C125 26.3 129.6 33.5 133.9 33.5M155.1 11.9C157.9 11.9 160.3 18.7 163.5 22C166.7 25.3 170.8 31.4 174.5 31.4"/></g></svg><b>מדבר</b><span>החוט שלו מתנפח, הטבעות יוצאות החוצה.</span></div><div class="tile"><svg class="face" width="92" height="92" viewBox="0 0 120 120" aria-hidden="true"><g class="rw"><path d="M60 9.5C98.4 9.5 110.5 21.6 110.5 60C110.5 98.4 98.4 110.5 60 110.5C21.6 110.5 9.5 98.4 9.5 60C9.5 21.6 21.6 9.5 60 9.5Z" stroke-width="3.4"/><path class="rg out slow" d="M60 2.5C103.7 2.5 117.5 16.3 117.5 60C117.5 103.7 103.7 117.5 60 117.5C16.3 117.5 2.5 103.7 2.5 60C2.5 16.3 16.3 2.5 60 2.5Z" stroke-width="1.6" opacity=".5"/></g><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey"><rect x="42.2" y="47.8" width="11.5" height="20.5" rx="5.8"/><rect x="66" y="44.8" width="12" height="23.5" rx="6"/></g></g><path class="bq" d="M22 8C32.6 8 36 11.4 36 22C36 32.6 32.6 36 22 36C11.4 36 8 32.6 8 22C8 11.4 11.4 8 22 8Z"/><text class="bqt" x="22" y="29.5" text-anchor="middle" direction="ltr">?</text></svg><svg class="braid b-ask" width="208" height="44" viewBox="0 0 208 44" aria-hidden="true"><g class="by" stroke-width="1.9"><path class="ft" d="M0 22C8.7 21.3 34.7 17.8 52 17.8C69.3 17.8 86.7 20.6 104 22"/><path d="M104 22C121.3 23.4 138.7 26.2 156 26.2C173.3 26.2 199.3 22.7 208 22"/></g><g class="ba" stroke-width="1.9"><path class="ft" d="M0 22C8.7 22.7 34.7 26.2 52 26.2C69.3 26.2 86.7 23.4 104 22"/><path d="M104 22C121.3 20.6 138.7 17.8 156 17.8C173.3 17.8 199.3 21.3 208 22"/></g><path class="kn" d="M104 16C108.6 16 110 17.4 110 22C110 26.6 108.6 28 104 28C99.4 28 98 26.6 98 22C98 17.4 99.4 16 104 16Z"/></svg><b>מחכה לאישור</b><span>החוט נעצר בקשר ענבר. מבט ישר אליך.</span></div><div class="tile"><svg class="face" width="92" height="92" viewBox="0 0 120 120" aria-hidden="true"><g class="fmute"><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey"><path class="el" d="M41 57Q48.5 62.5 56 57"/><path class="el" d="M66 56Q74.5 61.5 83 56"/></g></g><path class="bm" d="M22 84C32.6 84 36 87.4 36 98C36 108.6 32.6 112 22 112C11.4 112 8 108.6 8 98C8 87.4 11.4 84 22 84Z"/><g class="bmi"><rect x="19.2" y="90" width="5.6" height="9" rx="2.8"/><path d="M16 96.5a6 6 0 0 0 12 0M22 102.5v2.5M14.5 90.5l15 15"/></g></svg><svg class="braid b-muted" width="208" height="44" viewBox="0 0 208 44" aria-hidden="true"><g class="by" stroke-width="1.7"><path d="M0 22C3.5 22 13.9 22 20.8 22C27.7 22 34.7 22 41.6 22C48.5 22 55.5 22 62.4 22C69.3 22 76.3 22 83.2 22C90.1 22 97.1 22 104 22C110.9 22 117.9 22 124.8 22C131.7 22 138.7 22 145.6 22C152.5 22 159.5 22 166.4 22C173.3 22 180.3 22 187.2 22C194.1 22 204.5 22 208 22"/></g><g class="ba" stroke-width="1.9"><path d="M0 22C3.5 22.2 13.9 23.4 20.8 23.4C27.7 23.4 34.7 22.7 41.6 22C48.5 21.3 55.5 19.2 62.4 19.2C69.3 19.2 76.3 21 83.2 22C90.1 23 97.1 25.2 104 25.2C110.9 25.2 117.9 23 124.8 22C131.7 21 138.7 19.2 145.6 19.2C152.5 19.2 159.5 21.3 166.4 22C173.3 22.7 180.3 23.4 187.2 23.4C194.1 23.4 204.5 22.2 208 22"/></g></svg><b>מושתק</b><span>החוט שלך מקווקו: שום דבר לא נקלט. עיניים עצומות.</span></div></section>
+
+<section class="row">
+  <figure><figcaption><span class="n">3</span><b>בן לוויה על שולחן העבודה</b><span>הדמות <bdi dir="ltr">84×84</bdi>, התפריט, בועת האישור, הכתובית והצ׳אט הקטן</span></figcaption><div class="desk">
+  <div class="states"><div class="st"><div class="box"><svg class="face" width="84" height="84" viewBox="0 0 120 120" aria-hidden="true"><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey wink"><rect x="52.2" y="46.5" width="7.5" height="17" rx="3.8" transform="rotate(-21 56 55)"/><rect x="72.2" y="42.5" width="9.5" height="23" rx="4.8" transform="rotate(-21 77 54)"/></g></g></svg></div><b>במנוחה</b><span>מביט הצידה, ממצמץ מדי פעם</span></div><div class="st"><div class="box"><svg class="face" width="84" height="84" viewBox="0 0 120 120" aria-hidden="true"><g class="rg in ry"><path d="M60 10C98 10 110 22 110 60C110 98 98 110 60 110C22 110 10 98 10 60C10 22 22 10 60 10Z" stroke-width="2.8" opacity=".96"/><path d="M60 2.5C103.7 2.5 117.5 16.3 117.5 60C117.5 103.7 103.7 117.5 60 117.5C16.3 117.5 2.5 103.7 2.5 60C2.5 16.3 16.3 2.5 60 2.5Z" stroke-width="1.5" opacity=".42"/></g><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey"><rect x="45.8" y="44" width="10.5" height="22" rx="5.2" transform="rotate(-8 51 55)"/><rect x="68" y="41" width="12" height="26" rx="6" transform="rotate(-8 74 54)"/></g></g></svg></div><b>מקשיב</b><span>טבעת בצבע הקול שלך</span></div><div class="st"><div class="box"><svg class="face" width="84" height="84" viewBox="0 0 120 120" aria-hidden="true"><g class="ra"><path d="M60 8C99.5 8 112 20.5 112 60C112 99.5 99.5 112 60 112C20.5 112 8 99.5 8 60C8 20.5 20.5 8 60 8Z" stroke-opacity=".22" stroke-width="3"/><path class="orbit" d="M60 8C99.5 8 112 20.5 112 60C112 99.5 99.5 112 60 112C20.5 112 8 99.5 8 60C8 20.5 20.5 8 60 8Z" pathLength="100" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="22 78" stroke-dashoffset="-6"/></g><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey"><rect x="57.2" y="39" width="7.5" height="13" rx="3.8" transform="rotate(-30 61 45.5)"/><rect x="75" y="36" width="9" height="16" rx="4.5" transform="rotate(-30 79.5 44)"/></g></g></svg></div><b>חושב</b><span>קטע אור מקיף אותו</span></div><div class="st"><div class="box"><svg class="face" width="84" height="84" viewBox="0 0 120 120" aria-hidden="true"><g class="rg out ra"><path d="M60 10C98 10 110 22 110 60C110 98 98 110 60 110C22 110 10 98 10 60C10 22 22 10 60 10Z" stroke-width="3" opacity=".96"/><path d="M60 2.5C103.7 2.5 117.5 16.3 117.5 60C117.5 103.7 103.7 117.5 60 117.5C16.3 117.5 2.5 103.7 2.5 60C2.5 16.3 16.3 2.5 60 2.5Z" stroke-width="1.8" opacity=".45"/></g><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey talk"><path class="eo" d="M41.5 62.5C41.5 47.9 56.5 47.9 56.5 62.5Q49 59.2 41.5 62.5Z" transform="rotate(-6 49 57)"/><path class="eo" d="M65.2 62C65.2 44.7 82.8 44.7 82.8 62Q74 58.1 65.2 62Z" transform="rotate(-6 74 55.5)"/></g></g></svg></div><b>מדבר</b><span>טבעת בצבע שלו, עיני חיוך</span></div><div class="st"><div class="box"><svg class="face" width="84" height="84" viewBox="0 0 120 120" aria-hidden="true"><g class="rw"><path d="M60 9.5C98.4 9.5 110.5 21.6 110.5 60C110.5 98.4 98.4 110.5 60 110.5C21.6 110.5 9.5 98.4 9.5 60C9.5 21.6 21.6 9.5 60 9.5Z" stroke-width="3.4"/><path class="rg out slow" d="M60 2.5C103.7 2.5 117.5 16.3 117.5 60C117.5 103.7 103.7 117.5 60 117.5C16.3 117.5 2.5 103.7 2.5 60C2.5 16.3 16.3 2.5 60 2.5Z" stroke-width="1.6" opacity=".5"/></g><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey"><rect x="42.2" y="47.8" width="11.5" height="20.5" rx="5.8"/><rect x="66" y="44.8" width="12" height="23.5" rx="6"/></g></g><path class="bq" d="M22 8C32.6 8 36 11.4 36 22C36 32.6 32.6 36 22 36C11.4 36 8 32.6 8 22C8 11.4 11.4 8 22 8Z"/><text class="bqt" x="22" y="29.5" text-anchor="middle" direction="ltr">?</text></svg></div><b>צריך אישור</b><span>ענבר, מבט ישר אליך</span></div></div>
+
+  <div class="sub" style="right:568px;top:164px">לחיצה על הדמות: שלוש פעולות, עם שמות</div>
+  <div class="vg" style="top:190px">
+    <div class="avs"><svg class="face" width="84" height="84" viewBox="0 0 120 120" aria-hidden="true"><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey"><rect x="45.8" y="44" width="10.5" height="22" rx="5.2" transform="rotate(-8 51 55)"/><rect x="68" y="41" width="12" height="26" rx="6" transform="rotate(-8 74 54)"/></g></g></svg></div>
+    <div class="bub menu">
+      <button class="hot"><i><svg class="ic" width="22" height="22" aria-hidden="true"><use href="#i-mic"/></svg></i>שיחה קולית</button>
+      <button><i><svg class="ic" width="22" height="22" aria-hidden="true"><use href="#i-chat"/></svg></i>צ׳אט קטן</button>
+      <button><i><svg class="ic" width="22" height="22" aria-hidden="true"><use href="#i-expand"/></svg></i>חלון מלא</button>
+    </div>
+  </div>
+
+  <div class="sub" style="right:568px;top:316px">אישור בלי לפתוח כלום</div>
+  <div class="vg" style="top:342px">
+    <div class="avs"><svg class="face" width="84" height="84" viewBox="0 0 120 120" aria-hidden="true"><g class="rw"><path d="M60 9.5C98.4 9.5 110.5 21.6 110.5 60C110.5 98.4 98.4 110.5 60 110.5C21.6 110.5 9.5 98.4 9.5 60C9.5 21.6 21.6 9.5 60 9.5Z" stroke-width="3.4"/><path class="rg out slow" d="M60 2.5C103.7 2.5 117.5 16.3 117.5 60C117.5 103.7 103.7 117.5 60 117.5C16.3 117.5 2.5 103.7 2.5 60C2.5 16.3 16.3 2.5 60 2.5Z" stroke-width="1.6" opacity=".5"/></g><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey"><rect x="42.2" y="47.8" width="11.5" height="20.5" rx="5.8"/><rect x="66" y="44.8" width="12" height="23.5" rx="6"/></g></g><path class="bq" d="M22 8C32.6 8 36 11.4 36 22C36 32.6 32.6 36 22 36C11.4 36 8 32.6 8 22C8 11.4 11.4 8 22 8Z"/><text class="bqt" x="22" y="29.5" text-anchor="middle" direction="ltr">?</text></svg></div>
+    <div class="bub pop">
+      <div class="ask-t"><b>לאשר את הפעולה?</b><span class="tag">התקנה</span></div>
+      <p class="txt"><b>התקנת <bdi dir="ltr">VLC</bdi></b> מהמאגר הרשמי</p>
+      <div class="ask-b"><button class="btn yes">כן</button><button class="btn no">לא</button></div>
+    </div>
+  </div>
+
+  <div class="sub" style="right:568px;top:494px">שיחה קולית בלי לפתוח חלון: כתובית ליד הדמות</div>
+  <div class="vg" style="top:520px">
+    <div class="avs"><svg class="face" width="84" height="84" viewBox="0 0 120 120" aria-hidden="true"><g class="rg out ra"><path d="M60 10C98 10 110 22 110 60C110 98 98 110 60 110C22 110 10 98 10 60C10 22 22 10 60 10Z" stroke-width="3" opacity=".96"/><path d="M60 2.5C103.7 2.5 117.5 16.3 117.5 60C117.5 103.7 103.7 117.5 60 117.5C16.3 117.5 2.5 103.7 2.5 60C2.5 16.3 16.3 2.5 60 2.5Z" stroke-width="1.8" opacity=".45"/></g><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey talk"><path class="eo" d="M41.5 62.5C41.5 47.9 56.5 47.9 56.5 62.5Q49 59.2 41.5 62.5Z" transform="rotate(-6 49 57)"/><path class="eo" d="M65.2 62C65.2 44.7 82.8 44.7 82.8 62Q74 58.1 65.2 62Z" transform="rotate(-6 74 55.5)"/></g></g></svg></div>
+    <div class="bub vc">
+      <small><i class="k a"></i>עונה<bdi>00:42</bdi></small>
+      <p>מצאתי 23 קבצים ישנים. <span class="soft">להעביר אותם לסל המחזור?</span></p>
+      <div class="vc-b"><button class="end"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-hang"/></svg>ניתוק</button><button><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-mic"/></svg>השתקה</button><svg class="braid b-speak" width="78" height="26" viewBox="0 0 78 26" aria-hidden="true"><g class="by" stroke-width="1.7"><path d="M0 13C1.5 12.7 6.1 11.3 9.1 11.3M27.8 16.5C31 16.5 34.2 14.2 37.4 13C40.6 11.8 44 9.4 47.2 9.4M67.5 14.9C71 14.9 76.3 13.3 78 13"/></g><g class="ba" stroke-width="2.3"><path d="M0 13C1.5 13.7 6.1 17.1 9.1 17.1C12.1 17.1 15.1 15.1 18.2 13C21.3 10.9 24.6 4.5 27.8 4.5M47.2 20.4C50.5 20.4 53.7 14.9 57.1 13C60.5 11.1 64 9.2 67.5 9.2C71 9.2 76.3 12.4 78 13"/></g><g class="by" stroke-width="1.7"><path class="cs" stroke-width="5.7" d="M13.6 11.8C15.1 12.1 16.6 12.6 18.2 13C19.8 13.4 21.4 14.3 23 15.1M52.1 10.8C53.7 11.6 55.4 12.5 57.1 13C58.8 13.5 60.5 13.9 62.3 14.3"/><path d="M9.1 11.3C12.1 11.3 15.1 12.1 18.2 13C21.3 13.9 24.6 16.5 27.8 16.5M47.2 9.4C50.5 9.4 53.7 12.1 57.1 13C60.5 13.9 64 14.9 67.5 14.9"/></g><g class="ba" stroke-width="2.3"><path class="cs" stroke-width="6.3" d="M32.6 7.8C34.2 9.6 35.8 11.7 37.4 13C39 14.3 40.7 16.2 42.3 17.7"/><path d="M27.8 4.5C31 4.5 34.2 10.4 37.4 13C40.6 15.6 44 20.4 47.2 20.4"/></g></svg></div>
+    </div>
+  </div>
+
+  <div class="sub" style="right:122px;top:164px">הצ׳אט הקטן נפתח מתוך הדמות · <bdi dir="ltr">380×520</bdi></div>
+  <div class="mini">
+    <header class="hd">
+      <div class="who"><span class="hf"><svg class="face" width="34" height="34" viewBox="0 0 120 120" aria-hidden="true"><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey"><rect x="57.2" y="39" width="7.5" height="13" rx="3.8" transform="rotate(-30 61 45.5)"/><rect x="75" y="36" width="9" height="16" rx="4.5" transform="rotate(-30 79.5 44)"/></g></g></svg></span><div><b>Dana-PC</b><small class="working">עובד · מעביר קבצים</small></div></div>
+      <div class="hd-end"><button class="ib" title="פתיחת החלון המלא"><svg class="ic" width="17" height="17" aria-hidden="true"><use href="#i-expand"/></svg></button><button class="ib" title="סגירה"><svg class="ic" width="17" height="17" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    </header>
+    <div class="conv">
+      <div class="day">היום · <bdi>14:32</bdi></div>
+      <div class="me">כמה מקום פנוי בדיסק?</div>
+      <div class="ag"><p>פנויים <bdi dir="ltr">182GB</bdi> מתוך <bdi dir="ltr">512GB</bdi>.</p></div>
+      <div class="me">תנקה את ההורדות הישנות.</div>
+      <div class="ag"><p>יש שם קבצים שלא נפתחו חצי שנה.</p><ol class="thread">
+        <li class="done"><i></i>מצאתי 23 קבצים ישנים · <bdi dir="ltr">12GB</bdi></li>
+        <li class="said"><i></i>אישרת: העברה לסל המחזור</li>
+        <li class="now run"><i></i><span class="tool">מעביר לסל המחזור · 9 מתוך 23<span class="dots"><u></u><u></u><u></u></span></span></li>
+      </ol></div>
+    </div>
+    <div class="composer"><span class="ph">מה לעשות?</span><button class="mic" title="שיחה קולית"><svg class="ic" width="19" height="19" aria-hidden="true"><use href="#i-mic"/></svg></button></div>
+  </div>
+  <div class="av" style="right:26px;top:626px"><svg class="face" width="84" height="84" viewBox="0 0 120 120" aria-hidden="true"><g class="ra"><path d="M60 8C99.5 8 112 20.5 112 60C112 99.5 99.5 112 60 112C20.5 112 8 99.5 8 60C8 20.5 20.5 8 60 8Z" stroke-opacity=".22" stroke-width="3"/><path class="orbit" d="M60 8C99.5 8 112 20.5 112 60C112 99.5 99.5 112 60 112C20.5 112 8 99.5 8 60C8 20.5 20.5 8 60 8Z" pathLength="100" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="22 78" stroke-dashoffset="-6"/></g><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey"><rect x="57.2" y="39" width="7.5" height="13" rx="3.8" transform="rotate(-30 61 45.5)"/><rect x="75" y="36" width="9" height="16" rx="4.5" transform="rotate(-30 79.5 44)"/></g></g></svg></div>
+
+  <div class="task"><i></i><i></i><i></i><i></i><bdi dir="ltr">14:32</bdi></div>
+</div></figure>
+  <figure><figcaption><span class="n">4</span><b>הגדרות: הרשאות</b><span>מצב מותאם פתוח, פס שמירה שדבוק לתחתית</span></figcaption><div class="win">
+<header class="hd">
+  <div class="who"><button class="ib" title="חזרה להגדרות"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-chev-r"/></svg></button><div><b>הרשאות</b><small>Dana-PC</small></div></div>
+  <div class="hd-end"><button class="ib" title="סגירה"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+</header>
+<div class="set">
+  <p class="lead">הרשאות משתנות רק כאן. הסוכן לא יכול להעלות לעצמו הרשאות, וכל שינוי דורש אימות.</p>
+  <div class="mode"><span class="mi"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-shield"/></svg></span><div><b>בסיסיות</b><span class="rec">מומלץ</span><p>שואל לפני מחיקה, שליחה, תשלום, התקנה ושינוי הגדרות.</p></div><i class="radio"></i></div>
+  <div class="mode"><span class="mi"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-bolt"/></svg></span><div><b>מלאות</b><p>עובד חופשי, ושואל רק לפני פעולה שאי אפשר לבטל.</p></div><i class="radio"></i></div>
+  <div class="custom">
+    <div class="mode on"><span class="mi"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-sliders"/></svg></span><div><b>לפי בחירת המשתמש</b><p>כל הרשאה נקבעת בנפרד.</p></div><i class="radio"></i></div>
+    <div class="cbody">
+      <h4>רמת הגישה</h4>
+      <div class="seg"><span>צפייה בלבד</span><span class="on">משתמש רגיל</span><span>כולל מנהל</span></div>
+      <h4>לשאול אותי לפני</h4>
+      <div class="swl">
+        <label class="sw"><span>מחיקת קבצים</span><i class="t on"></i></label>
+        <label class="sw"><span>שליחת הודעות וקבצים</span><i class="t on"></i></label>
+        <label class="sw"><span>תשלום או רכישה</span><i class="t on"></i></label>
+        <label class="sw"><span>התקנה והסרה של תוכנות</span><i class="t"></i></label>
+        <label class="sw"><span>שינוי הגדרות מערכת</span><i class="t on"></i></label>
+        <label class="sw"><span><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-monitor"/></svg>עבודה על המסך<small>עכבר ומקלדת</small></span><i class="t on"></i></label>
+      </div>
+      <p class="always"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-lock"/></svg>פקודת מנהל שואלת בכל פעם. את זה אי אפשר לכבות.</p>
+    </div>
+  </div>
+</div>
+<div class="savebar"><div><b>שינוי אחד לא נשמר</b><span>השמירה תבקש אימות</span></div><button class="btn ghost">ביטול</button><button class="btn pri"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-lock"/></svg>שמירה</button></div>
+</div></figure>
+</section>
+
+<figure style="margin-bottom:46px"><figcaption><span class="n">5</span><b>כשהסוכן עובד על המסך</b><span>מסגרת סביב המסך ופס עליון; "עצור" תמיד באותו מקום, וגם במקש Esc</span></figcaption>
+<div class="screen">
+  <div class="browser">
+    <div class="tabs"><i></i><i></i><i></i><span dir="ltr">shop.example/order</span></div>
+    <div class="form">
+      <h5>טופס הזמנה</h5>
+      <div class="fl"><span>שם מלא</span><div class="in">דנה לוי <svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg></div></div>
+      <div class="fl"><span>מידה</span><div class="in">גדולה <svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg></div></div>
+      <div class="fl"><span></span><div class="ck"><i></i>עטיפת מתנה</div></div>
+      <div class="fl"><span></span><div class="send">שליחת הזמנה</div></div>
+    </div>
+  </div>
+  <div class="cursor" style="left:860px;top:300px"><svg width="30" height="32" viewBox="0 0 30 32" aria-hidden="true"><path d="M4 3l22 8.500c2 .8 1.800 3.300-.2 3.900l-8 2.400-2.600 8.400c-.6 2-3.200 2.100-4 .2L2 5c-.6-1.400.6-2.600 2-2z"/></svg><span>WitMesh</span></div>
+  <div class="bar">
+    <div class="bf"><svg class="face" width="52" height="52" viewBox="0 0 120 120" aria-hidden="true"><g class="ra"><path d="M60 8C99.5 8 112 20.5 112 60C112 99.5 99.5 112 60 112C20.5 112 8 99.5 8 60C8 20.5 20.5 8 60 8Z" stroke-opacity=".22" stroke-width="3"/><path class="orbit" d="M60 8C99.5 8 112 20.5 112 60C112 99.5 99.5 112 60 112C20.5 112 8 99.5 8 60C8 20.5 20.5 8 60 8Z" pathLength="100" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="22 78" stroke-dashoffset="-6"/></g><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey"><rect x="45.2" y="58.5" width="9.5" height="15" rx="4.8" transform="rotate(-6 50 66)"/><rect x="66.5" y="56.5" width="11" height="18" rx="5.5" transform="rotate(-6 72 65.5)"/></g></g></svg></div>
+    <div class="bt"><b>ממלא את טופס ההזמנה</b><span>שלב 3 מתוך 4 · מסמן "עטיפת מתנה"</span></div>
+    <div class="knots" title="שלב 3 מתוך 4"><i class="kd"></i><i class="kd"></i><i class="kc"></i><i></i></div>
+    <button class="stop"><i></i>עצור<kbd>Esc</kbd></button>
+  </div>
+  <div class="note">מסגרת בצבע הסוכן: העכבר והמקלדת אצלו</div>
+  <div class="task"><i></i><i></i><i></i><i></i><bdi dir="ltr">14:32</bdi></div>
+</div>
+<div class="bars">
+  <figure><figcaption><b>כשצריך אישור</b><span>המסגרת בענבר ועומדת במקום; עונים ישר מהפס</span></figcaption>
+    <div class="screen asks"><div class="bar">
+      <div class="bf"><svg class="face" width="52" height="52" viewBox="0 0 120 120" aria-hidden="true"><g class="rw"><path d="M60 9.5C98.4 9.5 110.5 21.6 110.5 60C110.5 98.4 98.4 110.5 60 110.5C21.6 110.5 9.5 98.4 9.5 60C9.5 21.6 21.6 9.5 60 9.5Z" stroke-width="3.4"/><path class="rg out slow" d="M60 2.5C103.7 2.5 117.5 16.3 117.5 60C117.5 103.7 103.7 117.5 60 117.5C16.3 117.5 2.5 103.7 2.5 60C2.5 16.3 16.3 2.5 60 2.5Z" stroke-width="1.6" opacity=".5"/></g><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey"><rect x="42.2" y="47.8" width="11.5" height="20.5" rx="5.8"/><rect x="66" y="44.8" width="12" height="23.5" rx="6"/></g></g><path class="bq" d="M22 8C32.6 8 36 11.4 36 22C36 32.6 32.6 36 22 36C11.4 36 8 32.6 8 22C8 11.4 11.4 8 22 8Z"/><text class="bqt" x="22" y="29.5" text-anchor="middle" direction="ltr">?</text></svg></div>
+      <div class="bt"><b>לאשר את הפעולה?</b><span>שליחת ההזמנה באתר <bdi dir="ltr">shop.example</bdi></span></div>
+      <button class="btn yes">כן</button><button class="btn no">לא</button><i class="vr"></i><button class="stop"><i></i>עצור<kbd>Esc</kbd></button>
+    </div></div></figure>
+  <figure><figcaption><b>אחרי "עצור"</b><span>המסגרת יורדת, והשליטה חוזרת אליך</span></figcaption>
+    <div class="screen free"><div class="bar">
+      <div class="bf"><svg class="face" width="52" height="52" viewBox="0 0 120 120" aria-hidden="true"><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey"><rect x="52.2" y="46.5" width="7.5" height="17" rx="3.8" transform="rotate(-21 56 55)"/><rect x="72.2" y="42.5" width="9.5" height="23" rx="4.8" transform="rotate(-21 77 54)"/></g></g></svg></div>
+      <div class="bt"><b>נעצר. העכבר והמקלדת חזרו אליך.</b><span>שלב 3 מתוך 4 · שום דבר לא נשלח</span></div>
+      <button class="btn ghost">המשך</button><button class="ib" title="סגירה"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div></div></figure>
+</div>
+</figure>
+
+<section class="row">
+  <figure><figcaption><span class="n">6</span><b>הפעלה ראשונה</b><span>ברכה, בחירת הרשאות, "התחל"</span></figcaption><div class="win first">
+  <button class="lang"><svg class="ic" width="15" height="15" aria-hidden="true"><use href="#i-globe"/></svg>English</button>
+  <div class="hero"><svg class="braid b-show" width="446" height="56" viewBox="0 0 446 56" aria-hidden="true"><g class="by" stroke-width="2.4"><path d="M0 28C3.4 27.1 13.5 22.8 20.3 22.8M60.8 36.4C67.6 36.4 74.3 31.1 81.1 28C87.8 24.9 94.6 17.7 101.4 17.7M141.9 39.6C148.7 39.6 155.4 32 162.2 28C168.9 24 175.7 15.7 182.5 15.7M223 40.5C229.8 40.5 236.5 32.1 243.3 28C250 23.9 256.8 15.7 263.5 15.7M304.1 39.6C310.8 39.6 317.6 31.6 324.4 28C331.1 24.4 337.9 17.7 344.6 17.7M385.2 36.4C391.9 36.4 398.7 30.3 405.5 28C412.2 25.7 419 22.8 425.7 22.8C432.5 22.8 442.6 27.1 446 28"/></g><g class="ba" stroke-width="2.4"><path d="M0 28C3.4 28.9 13.5 33.2 20.3 33.2C27 33.2 33.8 30.3 40.5 28C47.3 25.7 54.1 19.6 60.8 19.6M101.4 38.3C108.1 38.3 114.9 31.6 121.6 28C128.4 24.4 135.2 16.4 141.9 16.4M182.5 40.3C189.2 40.3 196 32.1 202.7 28C209.5 23.9 216.2 15.5 223 15.5M263.5 40.3C270.3 40.3 277.1 32 283.8 28C290.6 24 297.3 16.4 304.1 16.4M344.6 38.3C351.4 38.3 358.2 31.1 364.9 28C371.7 24.9 378.4 19.6 385.2 19.6M425.7 33.2C432.5 33.2 442.6 28.9 446 28"/></g><g class="by" stroke-width="2.4"><path class="cs" stroke-width="6.4" d="M30.4 24.5C33.8 25.6 37.2 26.9 40.5 28C43.9 29.1 47.3 31.2 50.7 33.1M111.5 21.5C114.9 23.6 118.3 26.2 121.6 28C125 29.8 128.4 32.7 131.8 35.2M192.6 20.3C196 22.9 199.3 25.9 202.7 28C206.1 30.1 209.5 33.2 212.9 35.8M273.7 20.4C277.1 22.9 280.4 26 283.8 28C287.2 30 290.6 32.9 294 35.3M354.8 21.7C358.2 23.9 361.5 26.4 364.9 28C368.3 29.6 371.7 31.7 375 33.4"/><path d="M20.3 22.8C27 22.8 33.8 25.7 40.5 28C47.3 30.3 54.1 36.4 60.8 36.4M101.4 17.7C108.1 17.7 114.9 24.4 121.6 28C128.4 31.6 135.2 39.6 141.9 39.6M182.5 15.7C189.2 15.7 196 23.9 202.7 28C209.5 32.1 216.2 40.5 223 40.5M263.5 15.7C270.3 15.7 277.1 24 283.8 28C290.6 32 297.3 39.6 304.1 39.6M344.6 17.7C351.4 17.7 358.2 24.9 364.9 28C371.7 31.1 378.4 36.4 385.2 36.4"/></g><g class="ba" stroke-width="2.4"><path class="cs" stroke-width="6.4" d="M71 22.6C74.3 24.3 77.7 26.4 81.1 28C84.5 29.6 87.8 32.1 91.2 34.3M152 20.7C155.4 23.1 158.8 26 162.2 28C165.6 30 168.9 33.1 172.3 35.6M233.1 20.2C236.5 22.8 239.9 25.9 243.3 28C246.7 30.1 250 33.1 253.4 35.7M314.2 20.8C317.6 23.3 321 26.2 324.4 28C327.7 29.8 331.1 32.4 334.5 34.5M395.3 22.9C398.7 24.8 402.1 26.9 405.5 28C408.8 29.1 412.2 30.4 415.6 31.5"/><path d="M60.8 19.6C67.6 19.6 74.3 24.9 81.1 28C87.8 31.1 94.6 38.3 101.4 38.3M141.9 16.4C148.7 16.4 155.4 24 162.2 28C168.9 32 175.7 40.3 182.5 40.3M223 15.5C229.8 15.5 236.5 23.9 243.3 28C250 32.1 256.8 40.3 263.5 40.3M304.1 16.4C310.8 16.4 317.6 24.4 324.4 28C331.1 31.6 337.9 38.3 344.6 38.3M385.2 19.6C391.9 19.6 398.7 25.7 405.5 28C412.2 30.3 419 33.2 425.7 33.2"/></g></svg><svg class="face" width="112" height="112" viewBox="0 0 120 120" aria-hidden="true"><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey"><path class="eo" d="M41.5 62.5C41.5 47.9 56.5 47.9 56.5 62.5Q49 59.2 41.5 62.5Z" transform="rotate(-6 49 57)"/><path class="eo" d="M65.2 62C65.2 44.7 82.8 44.7 82.8 62Q74 58.1 65.2 62Z" transform="rotate(-6 74 55.5)"/></g></g></svg></div>
+  <h2>ברוכים הבאים ל-<bdi dir="ltr">WitMesh</bdi></h2>
+  <p class="lede">סוכן AI שמותקן על המחשב הזה ועובד עליו. מדברים איתו בקול או בכתב.</p>
+  <div class="fields">
+    <label><span>שם המכשיר</span><div class="inp"><bdi dir="ltr">Dana-PC</bdi></div></label>
+    <label><span>תפקיד הסוכן</span><div class="inp">עוזר אישי<svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-chev-d"/></svg></div></label>
+  </div>
+  <div class="sec-h"><b>כמה חופש לתת לו?</b><span>אפשר לשנות אחר כך בהגדרות</span></div>
+  <div class="modes">
+    <div class="mode on"><span class="mi"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-shield"/></svg></span><div><b>בסיסיות</b><span class="rec">מומלץ</span><p>שואל לפני מחיקה, שליחה, תשלום, התקנה ושינוי הגדרות.</p></div><i class="radio"></i></div>
+    <div class="mode"><span class="mi"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-bolt"/></svg></span><div><b>מלאות</b><p>עובד חופשי, ושואל רק לפני פעולה שאי אפשר לבטל.</p></div><i class="radio"></i></div>
+    <div class="mode"><span class="mi"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-sliders"/></svg></span><div><b>לפי בחירת המשתמש</b><p>מתחילים מהבסיסיות ובוחרים כל הרשאה בנפרד.</p></div><i class="radio"></i></div>
+  </div>
+  <button class="btn pri big">התחל</button>
+  <p class="foot"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-lock"/></svg>הסוכן לא יכול להעלות לעצמו הרשאות.</p>
+</div></figure>
+  <figure><figcaption><span class="n">7</span><b>הגדרות</b><span>כל שורה מראה את המצב הנוכחי שלה</span></figcaption><div class="win">
+<header class="hd">
+  <div class="who"><div><b>הגדרות</b><small>Dana-PC</small></div></div>
+  <div class="hd-end"><button class="ib" title="סגירה"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+</header>
+<div class="list">
+  <div class="grp"><div class="li"><span class="mi"><svg class="ic" width="19" height="19" aria-hidden="true"><use href="#i-chat"/></svg></span><div><b>שיחות</b><small>3 שיחות · האחרונה היום ב-14:32</small></div><svg class="ic" width="17" height="17" aria-hidden="true"><use href="#i-chev-l"/></svg></div></div><div class="grp"><div class="li"><span class="mi"><svg class="ic" width="19" height="19" aria-hidden="true"><use href="#i-spark"/></svg></span><div><b>מודלים וחשבונות</b><small>אוטומטי · 4 מודלים דלוקים</small></div><svg class="ic" width="17" height="17" aria-hidden="true"><use href="#i-chev-l"/></svg></div><div class="li"><span class="mi"><svg class="ic" width="19" height="19" aria-hidden="true"><use href="#i-shield"/></svg></span><div><b>הרשאות</b><small>לפי בחירת המשתמש · 6 שאלות דלוקות</small></div><svg class="ic" width="17" height="17" aria-hidden="true"><use href="#i-chev-l"/></svg></div><div class="li"><span class="mi"><svg class="ic" width="19" height="19" aria-hidden="true"><use href="#i-memory"/></svg></span><div><b>זיכרון</b><small>12 דברים שהסוכן זוכר</small></div><svg class="ic" width="17" height="17" aria-hidden="true"><use href="#i-chev-l"/></svg></div><div class="li"><span class="mi"><svg class="ic" width="19" height="19" aria-hidden="true"><use href="#i-clock"/></svg></span><div><b>משימות מתוזמנות</b><small>2 פעילות · הבאה מחר ב-08:00</small></div><svg class="ic" width="17" height="17" aria-hidden="true"><use href="#i-chev-l"/></svg></div></div><div class="grp"><div class="li"><span class="mi"><svg class="ic" width="19" height="19" aria-hidden="true"><use href="#i-devices"/></svg></span><div><b>מכשירים</b><small>המחשב הזה ועוד מכשיר אחד</small></div><svg class="ic" width="17" height="17" aria-hidden="true"><use href="#i-chev-l"/></svg></div><div class="li"><span class="mi"><svg class="ic" width="19" height="19" aria-hidden="true"><use href="#i-plug"/></svg></span><div><b><bdi dir="ltr">WitBox</bdi></b><small>לא מחובר</small></div><svg class="ic" width="17" height="17" aria-hidden="true"><use href="#i-chev-l"/></svg></div></div><div class="grp"><div class="li"><span class="mi"><svg class="ic" width="19" height="19" aria-hidden="true"><use href="#i-gear"/></svg></span><div><b>כללי</b><small>עברית · ערכת קורל</small></div><svg class="ic" width="17" height="17" aria-hidden="true"><use href="#i-chev-l"/></svg></div></div>
+  <div class="about"><svg class="face" width="26" height="26" viewBox="0 0 120 120" aria-hidden="true"><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey"><rect x="52.2" y="46.5" width="7.5" height="17" rx="3.8" transform="rotate(-21 56 55)"/><rect x="72.2" y="42.5" width="9.5" height="23" rx="4.8" transform="rotate(-21 77 54)"/></g></g></svg><span><bdi dir="ltr">WitMesh</bdi> על המחשב הזה · <bdi dir="ltr">Dana-PC</bdi></span></div>
+</div>
+</div></figure>
+  <figure><figcaption><span class="n">8</span><b>הגדרות: מודלים וחשבונות</b><span>אוטומטי או ידני, חשבון, מודלים</span></figcaption><div class="win">
+<header class="hd">
+  <div class="who"><button class="ib" title="חזרה להגדרות"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-chev-r"/></svg></button><div><b>מודלים וחשבונות</b><small>Dana-PC</small></div></div>
+  <div class="hd-end"><button class="ib" title="סגירה"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+</header>
+<div class="set" style="gap:10px;padding-top:14px">
+  <div class="seg big"><span class="on">אוטומטי</span><span>ידני</span></div>
+  <p class="note2">לכל בקשה נבחר המודל המתאים ביותר מבין הדלוקים. אם מודל נכשל, הבקשה עוברת לבא בתור.</p>
+  <div class="acct">
+    <div class="acct-h"><span class="mi"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-cloud"/></svg></span><div><b>חשבון <bdi dir="ltr">Claude</bdi></b><small>דרך <bdi dir="ltr">Claude Code</bdi> · ענן · 5 מודלים</small></div><span class="chip ok"><i></i>מחובר</span></div>
+    <div class="mrow"><bdi dir="ltr">fable</bdi><span class="chip co">החזק ביותר</span><i class="t on"></i></div>
+    <div class="mrow"><bdi dir="ltr">opus</bdi><span class="chip co">חזק</span><i class="t on"></i></div>
+    <div class="mrow"><bdi dir="ltr">sonnet</bdi><span class="chip nt">רגיל</span><span class="inuse"><i></i>בשימוש עכשיו</span><i class="t on"></i></div>
+    <div class="mrow"><bdi dir="ltr">haiku</bdi><span class="chip nt">מהיר</span><i class="t on"></i></div>
+    <div class="mrow off"><bdi dir="ltr">default</bdi><span class="chip nt">רגיל</span><i class="t"></i></div>
+    <div class="addm"><div class="inp">הוספת מודל לפי שם</div><button class="btn ghost s40">הוספה</button></div>
+    <div class="acct-f"><button class="lk"><svg class="ic" width="15" height="15" aria-hidden="true"><use href="#i-refresh"/></svg>רענון הרשימה</button><button class="lk bad">ניתוק החשבון</button></div>
+  </div>
+  <div class="addacct"><span class="mi"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-plus"/></svg></span><div><b>חיבור חשבון נוסף</b><small>ספק אחר, למשל <bdi dir="ltr">OpenAI</bdi></small></div><svg class="ic" width="17" height="17" aria-hidden="true"><use href="#i-chev-l"/></svg></div>
+</div>
+</div></figure>
+</section>
+
+<div class="cap-h"><span class="n">9</span><b>ערכות צבעים</b>ערכה היא רק ערכים של משתנים. הפנים מקבלות את צבע הסוכן; ענבר ואדום קבועים. לחיצה על ערכה מחליפה את כל הלוח</div>
+<section class="themes"><article class="th" data-theme="coral">
+  <button class="th-h" data-set-theme="coral" aria-pressed="true" title="להחיל את הערכה על כל הלוח">
+    <span class="th-n"><b>קורל</b><span class="chip nt">ברירת מחדל</span><span class="th-on"><svg class="ic" width="13" height="13" aria-hidden="true"><use href="#i-check"/></svg></span></span>
+    <span class="th-d">הסוכן בקורל<br>הקול שלך בשנהב</span>
+    <span class="sws"><span><i style="background:var(--co)"></i>הסוכן</span><span><i style="background:var(--you)"></i>שלך</span><span><i style="background:var(--bg)"></i>רקע</span><span><i style="background:var(--p1)"></i>לוח</span><span><i style="background:var(--line)"></i>קו</span></span>
+    <span class="semc"><span class="w"><i></i>מחכה לך</span><span class="s"><i></i>עצור</span></span>
+  </button>
+  <div class="conv">
+    <div class="me">תנקה את ההורדות.</div>
+    <div class="ask sm">
+  <div class="ask-t"><b>לאשר את הפעולה?</b></div>
+  <p class="txt"><b>מחיקת 23 קבצים</b></p>
+  <div class="ask-b"><button class="btn yes">כן</button><button class="btn no">לא</button></div>
+</div>
+  </div>
+  <div class="stage agent">
+    <div class="cap"><small><i class="k a"></i>עונה</small><p>מצאתי 23 קבצים. <span class="soft">למחוק אותם?</span></p></div>
+    <svg class="braid b-speak" width="182" height="44" viewBox="0 0 182 44" aria-hidden="true"><g class="by" stroke-width="2"><path d="M0 22C1.7 21.7 6.9 20.1 10.3 20.1M30.4 26.2C33.6 26.2 37.1 23.7 40.2 22C43.2 20.3 45.9 16.3 48.7 16.3M69.7 28.8C73.8 28.8 78.7 24.3 82.1 22C85.5 19.7 87.4 14.8 90 14.8M108.4 29C111.8 29 115 24.1 118.8 22C122.7 19.9 127.2 16.1 131.4 16.1M152.2 26.2C155 26.2 157.3 23 160.5 22C163.7 21 167.7 20.1 171.2 20.1C174.8 20.1 180.2 21.7 182 22"/></g><g class="ba" stroke-width="2.8"><path d="M0 22C1.7 22.7 6.9 26.1 10.3 26.1C13.7 26.1 17.2 24 20.6 22C23.9 20 27.1 14.1 30.4 14.1M48.7 33.8C51.6 33.8 53.8 26.7 57.3 22C60.8 17.3 65.6 5.8 69.7 5.8M90 39.4C92.6 39.4 94.8 27.6 97.9 22C100.9 16.4 104.9 6 108.4 6M131.4 33.5C135.6 33.5 140.5 25.1 143.9 22C147.4 18.9 149.5 14.8 152.2 14.8M171.2 25.2C174.8 25.2 180.2 22.5 182 22"/></g><g class="by" stroke-width="2"><path class="cs" stroke-width="6" d="M15.4 20.7C17.2 21 18.9 21.5 20.6 22C22.2 22.5 23.9 23.6 25.5 24.5M52.8 18.3C54.1 19.5 55.6 21 57.3 22C59.1 23 61.1 24.8 63.3 26.2M93.8 17.5C95 19 96.3 20.8 97.9 22C99.4 23.2 101.1 24.9 102.9 26.4M137.9 18.4C140.1 19.7 142.2 21.2 143.9 22C145.7 22.8 147.1 23.9 148.3 24.7"/><path d="M10.3 20.1C13.7 20.1 17.2 21 20.6 22C23.9 23 27.1 26.2 30.4 26.2M48.7 16.3C51.6 16.3 53.8 19.9 57.3 22C60.8 24.1 65.6 28.8 69.7 28.8M90 14.8C92.6 14.8 94.8 19.6 97.9 22C100.9 24.4 104.9 29 108.4 29M131.4 16.1C135.6 16.1 140.5 20.3 143.9 22C147.4 23.7 149.5 26.2 152.2 26.2"/></g><g class="ba" stroke-width="2.8"><path class="cs" stroke-width="6.8" d="M35.3 16.8C37 18.4 38.6 20.4 40.2 22C41.7 23.6 43.1 26.6 44.5 29.1M76.2 11.8C78.3 15.1 80.4 19.2 82.1 22C83.8 24.8 85.1 29.2 86.3 32.8M113.5 12.3C115.2 15.7 116.9 19.7 118.8 22C120.8 24.3 122.8 27.2 125 29.5M156.2 17.8C157.5 19.3 158.9 21.1 160.5 22C162.1 22.9 163.9 23.7 165.7 24.2"/><path d="M30.4 14.1C33.6 14.1 37.1 18.7 40.2 22C43.2 25.3 45.9 33.8 48.7 33.8M69.7 5.8C73.8 5.8 78.7 16.4 82.1 22C85.5 27.6 87.4 39.4 90 39.4M108.4 6C111.8 6 115 17.4 118.8 22C122.7 26.6 127.2 33.5 131.4 33.5M152.2 14.8C155 14.8 157.3 20.3 160.5 22C163.7 23.7 167.7 25.2 171.2 25.2"/></g></svg>
+    <div class="orb"><svg class="face" width="88" height="88" viewBox="0 0 120 120" aria-hidden="true"><g class="rg out ra"><path d="M60 10C98 10 110 22 110 60C110 98 98 110 60 110C22 110 10 98 10 60C10 22 22 10 60 10Z" stroke-width="3" opacity=".96"/><path d="M60 2.5C103.7 2.5 117.5 16.3 117.5 60C117.5 103.7 103.7 117.5 60 117.5C16.3 117.5 2.5 103.7 2.5 60C2.5 16.3 16.3 2.5 60 2.5Z" stroke-width="1.8" opacity=".45"/></g><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey talk"><path class="eo" d="M41.5 62.5C41.5 47.9 56.5 47.9 56.5 62.5Q49 59.2 41.5 62.5Z" transform="rotate(-6 49 57)"/><path class="eo" d="M65.2 62C65.2 44.7 82.8 44.7 82.8 62Q74 58.1 65.2 62Z" transform="rotate(-6 74 55.5)"/></g></g></svg></div>
+    <div class="ctl"><button class="cb" title="השתקה"><svg class="ic" width="19" height="19" aria-hidden="true"><use href="#i-mic"/></svg></button><button class="cb end" title="ניתוק"><svg class="ic" width="21" height="21" aria-hidden="true"><use href="#i-hang"/></svg></button><button class="cb" title="חזרה להקלדה"><svg class="ic" width="19" height="19" aria-hidden="true"><use href="#i-kbd"/></svg></button></div>
+  </div>
+</article><article class="th" data-theme="sea">
+  <button class="th-h" data-set-theme="sea" aria-pressed="false" title="להחיל את הערכה על כל הלוח">
+    <span class="th-n"><b>ים</b><span class="th-on"><svg class="ic" width="13" height="13" aria-hidden="true"><use href="#i-check"/></svg></span></span>
+    <span class="th-d">הסוכן בטורקיז<br>הקול שלך בצבע חול</span>
+    <span class="sws"><span><i style="background:var(--co)"></i>הסוכן</span><span><i style="background:var(--you)"></i>שלך</span><span><i style="background:var(--bg)"></i>רקע</span><span><i style="background:var(--p1)"></i>לוח</span><span><i style="background:var(--line)"></i>קו</span></span>
+    <span class="semc"><span class="w"><i></i>מחכה לך</span><span class="s"><i></i>עצור</span></span>
+  </button>
+  <div class="conv">
+    <div class="me">תנקה את ההורדות.</div>
+    <div class="ask sm">
+  <div class="ask-t"><b>לאשר את הפעולה?</b></div>
+  <p class="txt"><b>מחיקת 23 קבצים</b></p>
+  <div class="ask-b"><button class="btn yes">כן</button><button class="btn no">לא</button></div>
+</div>
+  </div>
+  <div class="stage agent">
+    <div class="cap"><small><i class="k a"></i>עונה</small><p>מצאתי 23 קבצים. <span class="soft">למחוק אותם?</span></p></div>
+    <svg class="braid b-speak" width="182" height="44" viewBox="0 0 182 44" aria-hidden="true"><g class="by" stroke-width="2"><path d="M0 22C1.7 21.7 6.9 20.1 10.3 20.1M30.4 26.2C33.6 26.2 37.1 23.7 40.2 22C43.2 20.3 45.9 16.3 48.7 16.3M69.7 28.8C73.8 28.8 78.7 24.3 82.1 22C85.5 19.7 87.4 14.8 90 14.8M108.4 29C111.8 29 115 24.1 118.8 22C122.7 19.9 127.2 16.1 131.4 16.1M152.2 26.2C155 26.2 157.3 23 160.5 22C163.7 21 167.7 20.1 171.2 20.1C174.8 20.1 180.2 21.7 182 22"/></g><g class="ba" stroke-width="2.8"><path d="M0 22C1.7 22.7 6.9 26.1 10.3 26.1C13.7 26.1 17.2 24 20.6 22C23.9 20 27.1 14.1 30.4 14.1M48.7 33.8C51.6 33.8 53.8 26.7 57.3 22C60.8 17.3 65.6 5.8 69.7 5.8M90 39.4C92.6 39.4 94.8 27.6 97.9 22C100.9 16.4 104.9 6 108.4 6M131.4 33.5C135.6 33.5 140.5 25.1 143.9 22C147.4 18.9 149.5 14.8 152.2 14.8M171.2 25.2C174.8 25.2 180.2 22.5 182 22"/></g><g class="by" stroke-width="2"><path class="cs" stroke-width="6" d="M15.4 20.7C17.2 21 18.9 21.5 20.6 22C22.2 22.5 23.9 23.6 25.5 24.5M52.8 18.3C54.1 19.5 55.6 21 57.3 22C59.1 23 61.1 24.8 63.3 26.2M93.8 17.5C95 19 96.3 20.8 97.9 22C99.4 23.2 101.1 24.9 102.9 26.4M137.9 18.4C140.1 19.7 142.2 21.2 143.9 22C145.7 22.8 147.1 23.9 148.3 24.7"/><path d="M10.3 20.1C13.7 20.1 17.2 21 20.6 22C23.9 23 27.1 26.2 30.4 26.2M48.7 16.3C51.6 16.3 53.8 19.9 57.3 22C60.8 24.1 65.6 28.8 69.7 28.8M90 14.8C92.6 14.8 94.8 19.6 97.9 22C100.9 24.4 104.9 29 108.4 29M131.4 16.1C135.6 16.1 140.5 20.3 143.9 22C147.4 23.7 149.5 26.2 152.2 26.2"/></g><g class="ba" stroke-width="2.8"><path class="cs" stroke-width="6.8" d="M35.3 16.8C37 18.4 38.6 20.4 40.2 22C41.7 23.6 43.1 26.6 44.5 29.1M76.2 11.8C78.3 15.1 80.4 19.2 82.1 22C83.8 24.8 85.1 29.2 86.3 32.8M113.5 12.3C115.2 15.7 116.9 19.7 118.8 22C120.8 24.3 122.8 27.2 125 29.5M156.2 17.8C157.5 19.3 158.9 21.1 160.5 22C162.1 22.9 163.9 23.7 165.7 24.2"/><path d="M30.4 14.1C33.6 14.1 37.1 18.7 40.2 22C43.2 25.3 45.9 33.8 48.7 33.8M69.7 5.8C73.8 5.8 78.7 16.4 82.1 22C85.5 27.6 87.4 39.4 90 39.4M108.4 6C111.8 6 115 17.4 118.8 22C122.7 26.6 127.2 33.5 131.4 33.5M152.2 14.8C155 14.8 157.3 20.3 160.5 22C163.7 23.7 167.7 25.2 171.2 25.2"/></g></svg>
+    <div class="orb"><svg class="face" width="88" height="88" viewBox="0 0 120 120" aria-hidden="true"><g class="rg out ra"><path d="M60 10C98 10 110 22 110 60C110 98 98 110 60 110C22 110 10 98 10 60C10 22 22 10 60 10Z" stroke-width="3" opacity=".96"/><path d="M60 2.5C103.7 2.5 117.5 16.3 117.5 60C117.5 103.7 103.7 117.5 60 117.5C16.3 117.5 2.5 103.7 2.5 60C2.5 16.3 16.3 2.5 60 2.5Z" stroke-width="1.8" opacity=".45"/></g><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey talk"><path class="eo" d="M41.5 62.5C41.5 47.9 56.5 47.9 56.5 62.5Q49 59.2 41.5 62.5Z" transform="rotate(-6 49 57)"/><path class="eo" d="M65.2 62C65.2 44.7 82.8 44.7 82.8 62Q74 58.1 65.2 62Z" transform="rotate(-6 74 55.5)"/></g></g></svg></div>
+    <div class="ctl"><button class="cb" title="השתקה"><svg class="ic" width="19" height="19" aria-hidden="true"><use href="#i-mic"/></svg></button><button class="cb end" title="ניתוק"><svg class="ic" width="21" height="21" aria-hidden="true"><use href="#i-hang"/></svg></button><button class="cb" title="חזרה להקלדה"><svg class="ic" width="19" height="19" aria-hidden="true"><use href="#i-kbd"/></svg></button></div>
+  </div>
+</article><article class="th" data-theme="lilac">
+  <button class="th-h" data-set-theme="lilac" aria-pressed="false" title="להחיל את הערכה על כל הלוח">
+    <span class="th-n"><b>לילך</b><span class="th-on"><svg class="ic" width="13" height="13" aria-hidden="true"><use href="#i-check"/></svg></span></span>
+    <span class="th-d">הסוכן בסגול רך<br>הקול שלך בוורוד חיוור</span>
+    <span class="sws"><span><i style="background:var(--co)"></i>הסוכן</span><span><i style="background:var(--you)"></i>שלך</span><span><i style="background:var(--bg)"></i>רקע</span><span><i style="background:var(--p1)"></i>לוח</span><span><i style="background:var(--line)"></i>קו</span></span>
+    <span class="semc"><span class="w"><i></i>מחכה לך</span><span class="s"><i></i>עצור</span></span>
+  </button>
+  <div class="conv">
+    <div class="me">תנקה את ההורדות.</div>
+    <div class="ask sm">
+  <div class="ask-t"><b>לאשר את הפעולה?</b></div>
+  <p class="txt"><b>מחיקת 23 קבצים</b></p>
+  <div class="ask-b"><button class="btn yes">כן</button><button class="btn no">לא</button></div>
+</div>
+  </div>
+  <div class="stage agent">
+    <div class="cap"><small><i class="k a"></i>עונה</small><p>מצאתי 23 קבצים. <span class="soft">למחוק אותם?</span></p></div>
+    <svg class="braid b-speak" width="182" height="44" viewBox="0 0 182 44" aria-hidden="true"><g class="by" stroke-width="2"><path d="M0 22C1.7 21.7 6.9 20.1 10.3 20.1M30.4 26.2C33.6 26.2 37.1 23.7 40.2 22C43.2 20.3 45.9 16.3 48.7 16.3M69.7 28.8C73.8 28.8 78.7 24.3 82.1 22C85.5 19.7 87.4 14.8 90 14.8M108.4 29C111.8 29 115 24.1 118.8 22C122.7 19.9 127.2 16.1 131.4 16.1M152.2 26.2C155 26.2 157.3 23 160.5 22C163.7 21 167.7 20.1 171.2 20.1C174.8 20.1 180.2 21.7 182 22"/></g><g class="ba" stroke-width="2.8"><path d="M0 22C1.7 22.7 6.9 26.1 10.3 26.1C13.7 26.1 17.2 24 20.6 22C23.9 20 27.1 14.1 30.4 14.1M48.7 33.8C51.6 33.8 53.8 26.7 57.3 22C60.8 17.3 65.6 5.8 69.7 5.8M90 39.4C92.6 39.4 94.8 27.6 97.9 22C100.9 16.4 104.9 6 108.4 6M131.4 33.5C135.6 33.5 140.5 25.1 143.9 22C147.4 18.9 149.5 14.8 152.2 14.8M171.2 25.2C174.8 25.2 180.2 22.5 182 22"/></g><g class="by" stroke-width="2"><path class="cs" stroke-width="6" d="M15.4 20.7C17.2 21 18.9 21.5 20.6 22C22.2 22.5 23.9 23.6 25.5 24.5M52.8 18.3C54.1 19.5 55.6 21 57.3 22C59.1 23 61.1 24.8 63.3 26.2M93.8 17.5C95 19 96.3 20.8 97.9 22C99.4 23.2 101.1 24.9 102.9 26.4M137.9 18.4C140.1 19.7 142.2 21.2 143.9 22C145.7 22.8 147.1 23.9 148.3 24.7"/><path d="M10.3 20.1C13.7 20.1 17.2 21 20.6 22C23.9 23 27.1 26.2 30.4 26.2M48.7 16.3C51.6 16.3 53.8 19.9 57.3 22C60.8 24.1 65.6 28.8 69.7 28.8M90 14.8C92.6 14.8 94.8 19.6 97.9 22C100.9 24.4 104.9 29 108.4 29M131.4 16.1C135.6 16.1 140.5 20.3 143.9 22C147.4 23.7 149.5 26.2 152.2 26.2"/></g><g class="ba" stroke-width="2.8"><path class="cs" stroke-width="6.8" d="M35.3 16.8C37 18.4 38.6 20.4 40.2 22C41.7 23.6 43.1 26.6 44.5 29.1M76.2 11.8C78.3 15.1 80.4 19.2 82.1 22C83.8 24.8 85.1 29.2 86.3 32.8M113.5 12.3C115.2 15.7 116.9 19.7 118.8 22C120.8 24.3 122.8 27.2 125 29.5M156.2 17.8C157.5 19.3 158.9 21.1 160.5 22C162.1 22.9 163.9 23.7 165.7 24.2"/><path d="M30.4 14.1C33.6 14.1 37.1 18.7 40.2 22C43.2 25.3 45.9 33.8 48.7 33.8M69.7 5.8C73.8 5.8 78.7 16.4 82.1 22C85.5 27.6 87.4 39.4 90 39.4M108.4 6C111.8 6 115 17.4 118.8 22C122.7 26.6 127.2 33.5 131.4 33.5M152.2 14.8C155 14.8 157.3 20.3 160.5 22C163.7 23.7 167.7 25.2 171.2 25.2"/></g></svg>
+    <div class="orb"><svg class="face" width="88" height="88" viewBox="0 0 120 120" aria-hidden="true"><g class="rg out ra"><path d="M60 10C98 10 110 22 110 60C110 98 98 110 60 110C22 110 10 98 10 60C10 22 22 10 60 10Z" stroke-width="3" opacity=".96"/><path d="M60 2.5C103.7 2.5 117.5 16.3 117.5 60C117.5 103.7 103.7 117.5 60 117.5C16.3 117.5 2.5 103.7 2.5 60C2.5 16.3 16.3 2.5 60 2.5Z" stroke-width="1.8" opacity=".45"/></g><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey talk"><path class="eo" d="M41.5 62.5C41.5 47.9 56.5 47.9 56.5 62.5Q49 59.2 41.5 62.5Z" transform="rotate(-6 49 57)"/><path class="eo" d="M65.2 62C65.2 44.7 82.8 44.7 82.8 62Q74 58.1 65.2 62Z" transform="rotate(-6 74 55.5)"/></g></g></svg></div>
+    <div class="ctl"><button class="cb" title="השתקה"><svg class="ic" width="19" height="19" aria-hidden="true"><use href="#i-mic"/></svg></button><button class="cb end" title="ניתוק"><svg class="ic" width="21" height="21" aria-hidden="true"><use href="#i-hang"/></svg></button><button class="cb" title="חזרה להקלדה"><svg class="ic" width="19" height="19" aria-hidden="true"><use href="#i-kbd"/></svg></button></div>
+  </div>
+</article><article class="th" data-theme="sage">
+  <button class="th-h" data-set-theme="sage" aria-pressed="false" title="להחיל את הערכה על כל הלוח">
+    <span class="th-n"><b>מרווה</b><span class="th-on"><svg class="ic" width="13" height="13" aria-hidden="true"><use href="#i-check"/></svg></span></span>
+    <span class="th-d">הסוכן בירוק מרווה<br>הקול שלך בקרם</span>
+    <span class="sws"><span><i style="background:var(--co)"></i>הסוכן</span><span><i style="background:var(--you)"></i>שלך</span><span><i style="background:var(--bg)"></i>רקע</span><span><i style="background:var(--p1)"></i>לוח</span><span><i style="background:var(--line)"></i>קו</span></span>
+    <span class="semc"><span class="w"><i></i>מחכה לך</span><span class="s"><i></i>עצור</span></span>
+  </button>
+  <div class="conv">
+    <div class="me">תנקה את ההורדות.</div>
+    <div class="ask sm">
+  <div class="ask-t"><b>לאשר את הפעולה?</b></div>
+  <p class="txt"><b>מחיקת 23 קבצים</b></p>
+  <div class="ask-b"><button class="btn yes">כן</button><button class="btn no">לא</button></div>
+</div>
+  </div>
+  <div class="stage agent">
+    <div class="cap"><small><i class="k a"></i>עונה</small><p>מצאתי 23 קבצים. <span class="soft">למחוק אותם?</span></p></div>
+    <svg class="braid b-speak" width="182" height="44" viewBox="0 0 182 44" aria-hidden="true"><g class="by" stroke-width="2"><path d="M0 22C1.7 21.7 6.9 20.1 10.3 20.1M30.4 26.2C33.6 26.2 37.1 23.7 40.2 22C43.2 20.3 45.9 16.3 48.7 16.3M69.7 28.8C73.8 28.8 78.7 24.3 82.1 22C85.5 19.7 87.4 14.8 90 14.8M108.4 29C111.8 29 115 24.1 118.8 22C122.7 19.9 127.2 16.1 131.4 16.1M152.2 26.2C155 26.2 157.3 23 160.5 22C163.7 21 167.7 20.1 171.2 20.1C174.8 20.1 180.2 21.7 182 22"/></g><g class="ba" stroke-width="2.8"><path d="M0 22C1.7 22.7 6.9 26.1 10.3 26.1C13.7 26.1 17.2 24 20.6 22C23.9 20 27.1 14.1 30.4 14.1M48.7 33.8C51.6 33.8 53.8 26.7 57.3 22C60.8 17.3 65.6 5.8 69.7 5.8M90 39.4C92.6 39.4 94.8 27.6 97.9 22C100.9 16.4 104.9 6 108.4 6M131.4 33.5C135.6 33.5 140.5 25.1 143.9 22C147.4 18.9 149.5 14.8 152.2 14.8M171.2 25.2C174.8 25.2 180.2 22.5 182 22"/></g><g class="by" stroke-width="2"><path class="cs" stroke-width="6" d="M15.4 20.7C17.2 21 18.9 21.5 20.6 22C22.2 22.5 23.9 23.6 25.5 24.5M52.8 18.3C54.1 19.5 55.6 21 57.3 22C59.1 23 61.1 24.8 63.3 26.2M93.8 17.5C95 19 96.3 20.8 97.9 22C99.4 23.2 101.1 24.9 102.9 26.4M137.9 18.4C140.1 19.7 142.2 21.2 143.9 22C145.7 22.8 147.1 23.9 148.3 24.7"/><path d="M10.3 20.1C13.7 20.1 17.2 21 20.6 22C23.9 23 27.1 26.2 30.4 26.2M48.7 16.3C51.6 16.3 53.8 19.9 57.3 22C60.8 24.1 65.6 28.8 69.7 28.8M90 14.8C92.6 14.8 94.8 19.6 97.9 22C100.9 24.4 104.9 29 108.4 29M131.4 16.1C135.6 16.1 140.5 20.3 143.9 22C147.4 23.7 149.5 26.2 152.2 26.2"/></g><g class="ba" stroke-width="2.8"><path class="cs" stroke-width="6.8" d="M35.3 16.8C37 18.4 38.6 20.4 40.2 22C41.7 23.6 43.1 26.6 44.5 29.1M76.2 11.8C78.3 15.1 80.4 19.2 82.1 22C83.8 24.8 85.1 29.2 86.3 32.8M113.5 12.3C115.2 15.7 116.9 19.7 118.8 22C120.8 24.3 122.8 27.2 125 29.5M156.2 17.8C157.5 19.3 158.9 21.1 160.5 22C162.1 22.9 163.9 23.7 165.7 24.2"/><path d="M30.4 14.1C33.6 14.1 37.1 18.7 40.2 22C43.2 25.3 45.9 33.8 48.7 33.8M69.7 5.8C73.8 5.8 78.7 16.4 82.1 22C85.5 27.6 87.4 39.4 90 39.4M108.4 6C111.8 6 115 17.4 118.8 22C122.7 26.6 127.2 33.5 131.4 33.5M152.2 14.8C155 14.8 157.3 20.3 160.5 22C163.7 23.7 167.7 25.2 171.2 25.2"/></g></svg>
+    <div class="orb"><svg class="face" width="88" height="88" viewBox="0 0 120 120" aria-hidden="true"><g class="rg out ra"><path d="M60 10C98 10 110 22 110 60C110 98 98 110 60 110C22 110 10 98 10 60C10 22 22 10 60 10Z" stroke-width="3" opacity=".96"/><path d="M60 2.5C103.7 2.5 117.5 16.3 117.5 60C117.5 103.7 103.7 117.5 60 117.5C16.3 117.5 2.5 103.7 2.5 60C2.5 16.3 16.3 2.5 60 2.5Z" stroke-width="1.8" opacity=".45"/></g><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey talk"><path class="eo" d="M41.5 62.5C41.5 47.9 56.5 47.9 56.5 62.5Q49 59.2 41.5 62.5Z" transform="rotate(-6 49 57)"/><path class="eo" d="M65.2 62C65.2 44.7 82.8 44.7 82.8 62Q74 58.1 65.2 62Z" transform="rotate(-6 74 55.5)"/></g></g></svg></div>
+    <div class="ctl"><button class="cb" title="השתקה"><svg class="ic" width="19" height="19" aria-hidden="true"><use href="#i-mic"/></svg></button><button class="cb end" title="ניתוק"><svg class="ic" width="21" height="21" aria-hidden="true"><use href="#i-hang"/></svg></button><button class="cb" title="חזרה להקלדה"><svg class="ic" width="19" height="19" aria-hidden="true"><use href="#i-kbd"/></svg></button></div>
+  </div>
+</article><article class="th" data-theme="graphite">
+  <button class="th-h" data-set-theme="graphite" aria-pressed="false" title="להחיל את הערכה על כל הלוח">
+    <span class="th-n"><b>גרפיט</b><span class="th-on"><svg class="ic" width="13" height="13" aria-hidden="true"><use href="#i-check"/></svg></span></span>
+    <span class="th-d">הסוכן בכחול פלדה<br>הקול שלך בשנהב</span>
+    <span class="sws"><span><i style="background:var(--co)"></i>הסוכן</span><span><i style="background:var(--you)"></i>שלך</span><span><i style="background:var(--bg)"></i>רקע</span><span><i style="background:var(--p1)"></i>לוח</span><span><i style="background:var(--line)"></i>קו</span></span>
+    <span class="semc"><span class="w"><i></i>מחכה לך</span><span class="s"><i></i>עצור</span></span>
+  </button>
+  <div class="conv">
+    <div class="me">תנקה את ההורדות.</div>
+    <div class="ask sm">
+  <div class="ask-t"><b>לאשר את הפעולה?</b></div>
+  <p class="txt"><b>מחיקת 23 קבצים</b></p>
+  <div class="ask-b"><button class="btn yes">כן</button><button class="btn no">לא</button></div>
+</div>
+  </div>
+  <div class="stage agent">
+    <div class="cap"><small><i class="k a"></i>עונה</small><p>מצאתי 23 קבצים. <span class="soft">למחוק אותם?</span></p></div>
+    <svg class="braid b-speak" width="182" height="44" viewBox="0 0 182 44" aria-hidden="true"><g class="by" stroke-width="2"><path d="M0 22C1.7 21.7 6.9 20.1 10.3 20.1M30.4 26.2C33.6 26.2 37.1 23.7 40.2 22C43.2 20.3 45.9 16.3 48.7 16.3M69.7 28.8C73.8 28.8 78.7 24.3 82.1 22C85.5 19.7 87.4 14.8 90 14.8M108.4 29C111.8 29 115 24.1 118.8 22C122.7 19.9 127.2 16.1 131.4 16.1M152.2 26.2C155 26.2 157.3 23 160.5 22C163.7 21 167.7 20.1 171.2 20.1C174.8 20.1 180.2 21.7 182 22"/></g><g class="ba" stroke-width="2.8"><path d="M0 22C1.7 22.7 6.9 26.1 10.3 26.1C13.7 26.1 17.2 24 20.6 22C23.9 20 27.1 14.1 30.4 14.1M48.7 33.8C51.6 33.8 53.8 26.7 57.3 22C60.8 17.3 65.6 5.8 69.7 5.8M90 39.4C92.6 39.4 94.8 27.6 97.9 22C100.9 16.4 104.9 6 108.4 6M131.4 33.5C135.6 33.5 140.5 25.1 143.9 22C147.4 18.9 149.5 14.8 152.2 14.8M171.2 25.2C174.8 25.2 180.2 22.5 182 22"/></g><g class="by" stroke-width="2"><path class="cs" stroke-width="6" d="M15.4 20.7C17.2 21 18.9 21.5 20.6 22C22.2 22.5 23.9 23.6 25.5 24.5M52.8 18.3C54.1 19.5 55.6 21 57.3 22C59.1 23 61.1 24.8 63.3 26.2M93.8 17.5C95 19 96.3 20.8 97.9 22C99.4 23.2 101.1 24.9 102.9 26.4M137.9 18.4C140.1 19.7 142.2 21.2 143.9 22C145.7 22.8 147.1 23.9 148.3 24.7"/><path d="M10.3 20.1C13.7 20.1 17.2 21 20.6 22C23.9 23 27.1 26.2 30.4 26.2M48.7 16.3C51.6 16.3 53.8 19.9 57.3 22C60.8 24.1 65.6 28.8 69.7 28.8M90 14.8C92.6 14.8 94.8 19.6 97.9 22C100.9 24.4 104.9 29 108.4 29M131.4 16.1C135.6 16.1 140.5 20.3 143.9 22C147.4 23.7 149.5 26.2 152.2 26.2"/></g><g class="ba" stroke-width="2.8"><path class="cs" stroke-width="6.8" d="M35.3 16.8C37 18.4 38.6 20.4 40.2 22C41.7 23.6 43.1 26.6 44.5 29.1M76.2 11.8C78.3 15.1 80.4 19.2 82.1 22C83.8 24.8 85.1 29.2 86.3 32.8M113.5 12.3C115.2 15.7 116.9 19.7 118.8 22C120.8 24.3 122.8 27.2 125 29.5M156.2 17.8C157.5 19.3 158.9 21.1 160.5 22C162.1 22.9 163.9 23.7 165.7 24.2"/><path d="M30.4 14.1C33.6 14.1 37.1 18.7 40.2 22C43.2 25.3 45.9 33.8 48.7 33.8M69.7 5.8C73.8 5.8 78.7 16.4 82.1 22C85.5 27.6 87.4 39.4 90 39.4M108.4 6C111.8 6 115 17.4 118.8 22C122.7 26.6 127.2 33.5 131.4 33.5M152.2 14.8C155 14.8 157.3 20.3 160.5 22C163.7 23.7 167.7 25.2 171.2 25.2"/></g></svg>
+    <div class="orb"><svg class="face" width="88" height="88" viewBox="0 0 120 120" aria-hidden="true"><g class="rg out ra"><path d="M60 10C98 10 110 22 110 60C110 98 98 110 60 110C22 110 10 98 10 60C10 22 22 10 60 10Z" stroke-width="3" opacity=".96"/><path d="M60 2.5C103.7 2.5 117.5 16.3 117.5 60C117.5 103.7 103.7 117.5 60 117.5C16.3 117.5 2.5 103.7 2.5 60C2.5 16.3 16.3 2.5 60 2.5Z" stroke-width="1.8" opacity=".45"/></g><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey talk"><path class="eo" d="M41.5 62.5C41.5 47.9 56.5 47.9 56.5 62.5Q49 59.2 41.5 62.5Z" transform="rotate(-6 49 57)"/><path class="eo" d="M65.2 62C65.2 44.7 82.8 44.7 82.8 62Q74 58.1 65.2 62Z" transform="rotate(-6 74 55.5)"/></g></g></svg></div>
+    <div class="ctl"><button class="cb" title="השתקה"><svg class="ic" width="19" height="19" aria-hidden="true"><use href="#i-mic"/></svg></button><button class="cb end" title="ניתוק"><svg class="ic" width="21" height="21" aria-hidden="true"><use href="#i-hang"/></svg></button><button class="cb" title="חזרה להקלדה"><svg class="ic" width="19" height="19" aria-hidden="true"><use href="#i-kbd"/></svg></button></div>
+  </div>
+</article><article class="th" data-theme="morning">
+  <button class="th-h" data-set-theme="morning" aria-pressed="false" title="להחיל את הערכה על כל הלוח">
+    <span class="th-n"><b>בוקר</b><span class="chip nt">בהירה</span><span class="th-on"><svg class="ic" width="13" height="13" aria-hidden="true"><use href="#i-check"/></svg></span></span>
+    <span class="th-d">הסוכן בכחול<br>הקול שלך בדיו כהה</span>
+    <span class="sws"><span><i style="background:var(--co)"></i>הסוכן</span><span><i style="background:var(--you)"></i>שלך</span><span><i style="background:var(--bg)"></i>רקע</span><span><i style="background:var(--p1)"></i>לוח</span><span><i style="background:var(--line)"></i>קו</span></span>
+    <span class="semc"><span class="w"><i></i>מחכה לך</span><span class="s"><i></i>עצור</span></span>
+  </button>
+  <div class="conv">
+    <div class="me">תנקה את ההורדות.</div>
+    <div class="ask sm">
+  <div class="ask-t"><b>לאשר את הפעולה?</b></div>
+  <p class="txt"><b>מחיקת 23 קבצים</b></p>
+  <div class="ask-b"><button class="btn yes">כן</button><button class="btn no">לא</button></div>
+</div>
+  </div>
+  <div class="stage agent">
+    <div class="cap"><small><i class="k a"></i>עונה</small><p>מצאתי 23 קבצים. <span class="soft">למחוק אותם?</span></p></div>
+    <svg class="braid b-speak" width="182" height="44" viewBox="0 0 182 44" aria-hidden="true"><g class="by" stroke-width="2"><path d="M0 22C1.7 21.7 6.9 20.1 10.3 20.1M30.4 26.2C33.6 26.2 37.1 23.7 40.2 22C43.2 20.3 45.9 16.3 48.7 16.3M69.7 28.8C73.8 28.8 78.7 24.3 82.1 22C85.5 19.7 87.4 14.8 90 14.8M108.4 29C111.8 29 115 24.1 118.8 22C122.7 19.9 127.2 16.1 131.4 16.1M152.2 26.2C155 26.2 157.3 23 160.5 22C163.7 21 167.7 20.1 171.2 20.1C174.8 20.1 180.2 21.7 182 22"/></g><g class="ba" stroke-width="2.8"><path d="M0 22C1.7 22.7 6.9 26.1 10.3 26.1C13.7 26.1 17.2 24 20.6 22C23.9 20 27.1 14.1 30.4 14.1M48.7 33.8C51.6 33.8 53.8 26.7 57.3 22C60.8 17.3 65.6 5.8 69.7 5.8M90 39.4C92.6 39.4 94.8 27.6 97.9 22C100.9 16.4 104.9 6 108.4 6M131.4 33.5C135.6 33.5 140.5 25.1 143.9 22C147.4 18.9 149.5 14.8 152.2 14.8M171.2 25.2C174.8 25.2 180.2 22.5 182 22"/></g><g class="by" stroke-width="2"><path class="cs" stroke-width="6" d="M15.4 20.7C17.2 21 18.9 21.5 20.6 22C22.2 22.5 23.9 23.6 25.5 24.5M52.8 18.3C54.1 19.5 55.6 21 57.3 22C59.1 23 61.1 24.8 63.3 26.2M93.8 17.5C95 19 96.3 20.8 97.9 22C99.4 23.2 101.1 24.9 102.9 26.4M137.9 18.4C140.1 19.7 142.2 21.2 143.9 22C145.7 22.8 147.1 23.9 148.3 24.7"/><path d="M10.3 20.1C13.7 20.1 17.2 21 20.6 22C23.9 23 27.1 26.2 30.4 26.2M48.7 16.3C51.6 16.3 53.8 19.9 57.3 22C60.8 24.1 65.6 28.8 69.7 28.8M90 14.8C92.6 14.8 94.8 19.6 97.9 22C100.9 24.4 104.9 29 108.4 29M131.4 16.1C135.6 16.1 140.5 20.3 143.9 22C147.4 23.7 149.5 26.2 152.2 26.2"/></g><g class="ba" stroke-width="2.8"><path class="cs" stroke-width="6.8" d="M35.3 16.8C37 18.4 38.6 20.4 40.2 22C41.7 23.6 43.1 26.6 44.5 29.1M76.2 11.8C78.3 15.1 80.4 19.2 82.1 22C83.8 24.8 85.1 29.2 86.3 32.8M113.5 12.3C115.2 15.7 116.9 19.7 118.8 22C120.8 24.3 122.8 27.2 125 29.5M156.2 17.8C157.5 19.3 158.9 21.1 160.5 22C162.1 22.9 163.9 23.7 165.7 24.2"/><path d="M30.4 14.1C33.6 14.1 37.1 18.7 40.2 22C43.2 25.3 45.9 33.8 48.7 33.8M69.7 5.8C73.8 5.8 78.7 16.4 82.1 22C85.5 27.6 87.4 39.4 90 39.4M108.4 6C111.8 6 115 17.4 118.8 22C122.7 26.6 127.2 33.5 131.4 33.5M152.2 14.8C155 14.8 157.3 20.3 160.5 22C163.7 23.7 167.7 25.2 171.2 25.2"/></g></svg>
+    <div class="orb"><svg class="face" width="88" height="88" viewBox="0 0 120 120" aria-hidden="true"><g class="rg out ra"><path d="M60 10C98 10 110 22 110 60C110 98 98 110 60 110C22 110 10 98 10 60C10 22 22 10 60 10Z" stroke-width="3" opacity=".96"/><path d="M60 2.5C103.7 2.5 117.5 16.3 117.5 60C117.5 103.7 103.7 117.5 60 117.5C16.3 117.5 2.5 103.7 2.5 60C2.5 16.3 16.3 2.5 60 2.5Z" stroke-width="1.8" opacity=".45"/></g><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey talk"><path class="eo" d="M41.5 62.5C41.5 47.9 56.5 47.9 56.5 62.5Q49 59.2 41.5 62.5Z" transform="rotate(-6 49 57)"/><path class="eo" d="M65.2 62C65.2 44.7 82.8 44.7 82.8 62Q74 58.1 65.2 62Z" transform="rotate(-6 74 55.5)"/></g></g></svg></div>
+    <div class="ctl"><button class="cb" title="השתקה"><svg class="ic" width="19" height="19" aria-hidden="true"><use href="#i-mic"/></svg></button><button class="cb end" title="ניתוק"><svg class="ic" width="21" height="21" aria-hidden="true"><use href="#i-hang"/></svg></button><button class="cb" title="חזרה להקלדה"><svg class="ic" width="19" height="19" aria-hidden="true"><use href="#i-kbd"/></svg></button></div>
+  </div>
+</article><article class="th" data-theme="coral-light">
+  <button class="th-h" data-set-theme="coral-light" aria-pressed="false" title="להחיל את הערכה על כל הלוח">
+    <span class="th-n"><b>קורל בהיר</b><span class="chip nt">בהירה</span><span class="th-on"><svg class="ic" width="13" height="13" aria-hidden="true"><use href="#i-check"/></svg></span></span>
+    <span class="th-d">הסוכן בקורל<br>הקול שלך בדיו כהה</span>
+    <span class="sws"><span><i style="background:var(--co)"></i>הסוכן</span><span><i style="background:var(--you)"></i>שלך</span><span><i style="background:var(--bg)"></i>רקע</span><span><i style="background:var(--p1)"></i>לוח</span><span><i style="background:var(--line)"></i>קו</span></span>
+    <span class="semc"><span class="w"><i></i>מחכה לך</span><span class="s"><i></i>עצור</span></span>
+  </button>
+  <div class="conv">
+    <div class="me">תנקה את ההורדות.</div>
+    <div class="ask sm">
+  <div class="ask-t"><b>לאשר את הפעולה?</b></div>
+  <p class="txt"><b>מחיקת 23 קבצים</b></p>
+  <div class="ask-b"><button class="btn yes">כן</button><button class="btn no">לא</button></div>
+</div>
+  </div>
+  <div class="stage agent">
+    <div class="cap"><small><i class="k a"></i>עונה</small><p>מצאתי 23 קבצים. <span class="soft">למחוק אותם?</span></p></div>
+    <svg class="braid b-speak" width="182" height="44" viewBox="0 0 182 44" aria-hidden="true"><g class="by" stroke-width="2"><path d="M0 22C1.7 21.7 6.9 20.1 10.3 20.1M30.4 26.2C33.6 26.2 37.1 23.7 40.2 22C43.2 20.3 45.9 16.3 48.7 16.3M69.7 28.8C73.8 28.8 78.7 24.3 82.1 22C85.5 19.7 87.4 14.8 90 14.8M108.4 29C111.8 29 115 24.1 118.8 22C122.7 19.9 127.2 16.1 131.4 16.1M152.2 26.2C155 26.2 157.3 23 160.5 22C163.7 21 167.7 20.1 171.2 20.1C174.8 20.1 180.2 21.7 182 22"/></g><g class="ba" stroke-width="2.8"><path d="M0 22C1.7 22.7 6.9 26.1 10.3 26.1C13.7 26.1 17.2 24 20.6 22C23.9 20 27.1 14.1 30.4 14.1M48.7 33.8C51.6 33.8 53.8 26.7 57.3 22C60.8 17.3 65.6 5.8 69.7 5.8M90 39.4C92.6 39.4 94.8 27.6 97.9 22C100.9 16.4 104.9 6 108.4 6M131.4 33.5C135.6 33.5 140.5 25.1 143.9 22C147.4 18.9 149.5 14.8 152.2 14.8M171.2 25.2C174.8 25.2 180.2 22.5 182 22"/></g><g class="by" stroke-width="2"><path class="cs" stroke-width="6" d="M15.4 20.7C17.2 21 18.9 21.5 20.6 22C22.2 22.5 23.9 23.6 25.5 24.5M52.8 18.3C54.1 19.5 55.6 21 57.3 22C59.1 23 61.1 24.8 63.3 26.2M93.8 17.5C95 19 96.3 20.8 97.9 22C99.4 23.2 101.1 24.9 102.9 26.4M137.9 18.4C140.1 19.7 142.2 21.2 143.9 22C145.7 22.8 147.1 23.9 148.3 24.7"/><path d="M10.3 20.1C13.7 20.1 17.2 21 20.6 22C23.9 23 27.1 26.2 30.4 26.2M48.7 16.3C51.6 16.3 53.8 19.9 57.3 22C60.8 24.1 65.6 28.8 69.7 28.8M90 14.8C92.6 14.8 94.8 19.6 97.9 22C100.9 24.4 104.9 29 108.4 29M131.4 16.1C135.6 16.1 140.5 20.3 143.9 22C147.4 23.7 149.5 26.2 152.2 26.2"/></g><g class="ba" stroke-width="2.8"><path class="cs" stroke-width="6.8" d="M35.3 16.8C37 18.4 38.6 20.4 40.2 22C41.7 23.6 43.1 26.6 44.5 29.1M76.2 11.8C78.3 15.1 80.4 19.2 82.1 22C83.8 24.8 85.1 29.2 86.3 32.8M113.5 12.3C115.2 15.7 116.9 19.7 118.8 22C120.8 24.3 122.8 27.2 125 29.5M156.2 17.8C157.5 19.3 158.9 21.1 160.5 22C162.1 22.9 163.9 23.7 165.7 24.2"/><path d="M30.4 14.1C33.6 14.1 37.1 18.7 40.2 22C43.2 25.3 45.9 33.8 48.7 33.8M69.7 5.8C73.8 5.8 78.7 16.4 82.1 22C85.5 27.6 87.4 39.4 90 39.4M108.4 6C111.8 6 115 17.4 118.8 22C122.7 26.6 127.2 33.5 131.4 33.5M152.2 14.8C155 14.8 157.3 20.3 160.5 22C163.7 23.7 167.7 25.2 171.2 25.2"/></g></svg>
+    <div class="orb"><svg class="face" width="88" height="88" viewBox="0 0 120 120" aria-hidden="true"><g class="rg out ra"><path d="M60 10C98 10 110 22 110 60C110 98 98 110 60 110C22 110 10 98 10 60C10 22 22 10 60 10Z" stroke-width="3" opacity=".96"/><path d="M60 2.5C103.7 2.5 117.5 16.3 117.5 60C117.5 103.7 103.7 117.5 60 117.5C16.3 117.5 2.5 103.7 2.5 60C2.5 16.3 16.3 2.5 60 2.5Z" stroke-width="1.8" opacity=".45"/></g><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey talk"><path class="eo" d="M41.5 62.5C41.5 47.9 56.5 47.9 56.5 62.5Q49 59.2 41.5 62.5Z" transform="rotate(-6 49 57)"/><path class="eo" d="M65.2 62C65.2 44.7 82.8 44.7 82.8 62Q74 58.1 65.2 62Z" transform="rotate(-6 74 55.5)"/></g></g></svg></div>
+    <div class="ctl"><button class="cb" title="השתקה"><svg class="ic" width="19" height="19" aria-hidden="true"><use href="#i-mic"/></svg></button><button class="cb end" title="ניתוק"><svg class="ic" width="21" height="21" aria-hidden="true"><use href="#i-hang"/></svg></button><button class="cb" title="חזרה להקלדה"><svg class="ic" width="19" height="19" aria-hidden="true"><use href="#i-kbd"/></svg></button></div>
+  </div>
+</article></section>
+
+<section class="row">
+  <figure><figcaption><span class="n">10</span><b>הגדרות: כללי</b><span>כאן בוחרים ערכת צבעים</span></figcaption><div class="win">
+<header class="hd">
+  <div class="who"><button class="ib" title="חזרה להגדרות"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-chev-r"/></svg></button><div><b>כללי</b><small>Dana-PC</small></div></div>
+  <div class="hd-end"><button class="ib" title="סגירה"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+</header>
+<div class="set" style="gap:10px;padding-top:14px">
+  <div class="grp">
+    <div class="li"><span class="mi"><svg class="ic" width="19" height="19" aria-hidden="true"><use href="#i-globe"/></svg></span><div><b>שפה</b><small>כיוון הממשק מתהפך יחד איתה</small></div><span class="chip nt">עברית</span><svg class="ic" width="17" height="17" aria-hidden="true"><use href="#i-chev-l"/></svg></div>
+    <div class="li"><span class="mi"><svg class="face" width="24" height="24" viewBox="0 0 120 120" aria-hidden="true"><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey"><rect x="52.2" y="46.5" width="7.5" height="17" rx="3.8" transform="rotate(-21 56 55)"/><rect x="72.2" y="42.5" width="9.5" height="23" rx="4.8" transform="rotate(-21 77 54)"/></g></g></svg></span><div><b>הדמות הצפה</b><small>נשארת מעל החלונות, גם כשהחלון סגור</small></div><i class="t on"></i></div>
+  </div>
+  <div class="gh"><b>ערכת צבעים</b><span>חלה מיד, בלי שמירה</span></div>
+  <div class="tg"><button class="tt wide" data-set-theme="coral" aria-pressed="true"><span class="pv" data-theme="coral"><svg class="braid b-show" width="446" height="36" viewBox="0 0 446 36" aria-hidden="true"><g class="by" stroke-width="2.2"><path d="M0 18C2.7 17.5 10.6 15.2 15.9 15.2M47.8 22.6C53.1 22.6 58.4 19.7 63.7 18C69 16.3 74.3 12.4 79.6 12.4M111.5 24.4C116.8 24.4 122.1 20.2 127.4 18C132.7 15.8 138 11 143.4 11M175.2 25.3C180.5 25.3 185.8 20.5 191.1 18C196.5 15.5 201.8 10.5 207.1 10.5M238.9 25.5C244.2 25.5 249.5 20.5 254.9 18C260.2 15.5 265.5 10.7 270.8 10.7M302.6 25C308 25 313.3 20.2 318.6 18C323.9 15.8 329.2 11.6 334.5 11.6M366.4 23.6C371.7 23.6 377 19.7 382.3 18C387.6 16.3 392.9 13.4 398.2 13.4M430.1 20.8C435.4 20.8 443.3 18.5 446 18"/></g><g class="ba" stroke-width="2.2"><path d="M0 18C2.7 18.5 10.6 20.8 15.9 20.8C21.2 20.8 26.5 19.2 31.9 18C37.2 16.8 42.5 13.4 47.8 13.4M79.6 23.6C85 23.6 90.3 20 95.6 18C100.9 16 106.2 11.6 111.5 11.6M143.4 25C148.7 25 154 20.4 159.3 18C164.6 15.6 169.9 10.7 175.2 10.7M207.1 25.5C212.4 25.5 217.7 20.5 223 18C228.3 15.5 233.6 10.5 238.9 10.5M270.8 25.3C276.1 25.3 281.4 20.4 286.7 18C292 15.6 297.3 11 302.6 11M334.5 24.4C339.8 24.4 345.1 20 350.4 18C355.7 16 361 12.4 366.4 12.4M398.2 22.6C403.5 22.6 408.8 19.2 414.1 18C419.5 16.8 424.8 15.2 430.1 15.2C435.4 15.2 443.3 17.5 446 18"/></g><g class="by" stroke-width="2.2"><path class="cs" stroke-width="6.2" d="M23.9 16.1C26.5 16.7 29.2 17.4 31.9 18C34.5 18.6 37.2 19.8 39.8 20.7M87.6 14.4C90.3 15.6 92.9 17 95.6 18C98.2 19 100.9 20.6 103.5 22M151.3 13.6C154 15.1 156.6 16.8 159.3 18C161.9 19.2 164.6 21 167.2 22.5M215 13.3C217.7 14.9 220.3 16.8 223 18C225.7 19.2 228.3 21.1 231 22.7M278.8 13.5C281.4 15 284.1 16.8 286.7 18C289.4 19.2 292 20.9 294.7 22.4M342.5 14C345.1 15.4 347.8 17 350.4 18C353.1 19 355.7 20.4 358.4 21.6M406.2 15.3C408.8 16.2 411.5 17.4 414.1 18C416.8 18.6 419.5 19.3 422.1 19.9"/><path d="M15.9 15.2C21.2 15.2 26.5 16.8 31.9 18C37.2 19.2 42.5 22.6 47.8 22.6M79.6 12.4C85 12.4 90.3 16 95.6 18C100.9 20 106.2 24.4 111.5 24.4M143.4 11C148.7 11 154 15.6 159.3 18C164.6 20.4 169.9 25.3 175.2 25.3M207.1 10.5C212.4 10.5 217.7 15.5 223 18C228.3 20.5 233.6 25.5 238.9 25.5M270.8 10.7C276.1 10.7 281.4 15.6 286.7 18C292 20.4 297.3 25 302.6 25M334.5 11.6C339.8 11.6 345.1 16 350.4 18C355.7 20 361 23.6 366.4 23.6M398.2 13.4C403.5 13.4 408.8 16.8 414.1 18C419.5 19.2 424.8 20.8 430.1 20.8"/></g><g class="ba" stroke-width="2.2"><path class="cs" stroke-width="6.2" d="M55.8 15.1C58.4 16 61.1 17.1 63.7 18C66.4 18.9 69 20.3 71.7 21.5M119.5 14C122.1 15.3 124.8 16.9 127.4 18C130.1 19.1 132.7 20.9 135.4 22.3M183.2 13.4C185.8 14.9 188.5 16.8 191.1 18C193.8 19.2 196.5 21.1 199.1 22.7M246.9 13.3C249.5 14.9 252.2 16.8 254.9 18C257.5 19.2 260.2 21.1 262.8 22.6M310.6 13.7C313.3 15.1 315.9 16.9 318.6 18C321.2 19.1 323.9 20.7 326.5 22M374.3 14.5C377 15.7 379.6 17.1 382.3 18C384.9 18.9 387.6 20 390.2 20.9"/><path d="M47.8 13.4C53.1 13.4 58.4 16.3 63.7 18C69 19.7 74.3 23.6 79.6 23.6M111.5 11.6C116.8 11.6 122.1 15.8 127.4 18C132.7 20.2 138 25 143.4 25M175.2 10.7C180.5 10.7 185.8 15.5 191.1 18C196.5 20.5 201.8 25.5 207.1 25.5M238.9 10.5C244.2 10.5 249.5 15.5 254.9 18C260.2 20.5 265.5 25.3 270.8 25.3M302.6 11C308 11 313.3 15.8 318.6 18C323.9 20.2 329.2 24.4 334.5 24.4M366.4 12.4C371.7 12.4 377 16.3 382.3 18C387.6 19.7 392.9 22.6 398.2 22.6"/></g></svg><svg class="face" width="46" height="46" viewBox="0 0 120 120" aria-hidden="true"><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey"><rect x="52.2" y="46.5" width="7.5" height="17" rx="3.8" transform="rotate(-21 56 55)"/><rect x="72.2" y="42.5" width="9.5" height="23" rx="4.8" transform="rotate(-21 77 54)"/></g></g></svg><span class="pvk"><svg class="ic" width="12" height="12" aria-hidden="true"><use href="#i-check"/></svg></span></span><span>קורל · ברירת המחדל</span></button><button class="tt" data-set-theme="sea" aria-pressed="false"><span class="pv" data-theme="sea"><svg class="braid b-show" width="216" height="36" viewBox="0 0 216 36" aria-hidden="true"><g class="by" stroke-width="2.2"><path d="M0 18C2 17.4 8 14.6 12 14.6M36 23.5C40 23.5 44 20 48 18C52 16 56 11.3 60 11.3M84 25.3C88 25.3 92 20.5 96 18C100 15.5 104 10.5 108 10.5M132 25.3C136 25.3 140 20.3 144 18C148 15.7 152 11.3 156 11.3M180 23.5C184 23.5 188 19.5 192 18C196 16.5 200 14.6 204 14.6C208 14.6 214 17.4 216 18"/></g><g class="ba" stroke-width="2.2"><path d="M0 18C2 18.6 8 21.4 12 21.4C16 21.4 20 19.5 24 18C28 16.5 32 12.5 36 12.5M60 24.7C64 24.7 68 20.3 72 18C76 15.7 80 10.7 84 10.7M108 25.5C112 25.5 116 20.5 120 18C124 15.5 128 10.7 132 10.7M156 24.7C160 24.7 164 20 168 18C172 16 176 12.5 180 12.5M204 21.4C208 21.4 214 18.6 216 18"/></g><g class="by" stroke-width="2.2"><path class="cs" stroke-width="6.2" d="M18 15.7C20 16.4 22 17.3 24 18C26 18.7 28 20.1 30 21.3M66 13.8C68 15.2 70 16.8 72 18C74 19.2 76 21 78 22.5M114 13.3C116 14.9 118 16.8 120 18C122 19.2 124 21.1 126 22.6M162 13.9C164 15.3 166 17 168 18C170 19 172 20.4 174 21.5"/><path d="M12 14.6C16 14.6 20 16.5 24 18C28 19.5 32 23.5 36 23.5M60 11.3C64 11.3 68 15.7 72 18C76 20.3 80 25.3 84 25.3M108 10.5C112 10.5 116 15.5 120 18C124 20.5 128 25.3 132 25.3M156 11.3C160 11.3 164 16 168 18C172 20 176 23.5 180 23.5"/></g><g class="ba" stroke-width="2.2"><path class="cs" stroke-width="6.2" d="M42 14.5C44 15.6 46 17 48 18C50 19 52 20.7 54 22.1M90 13.4C92 14.9 94 16.8 96 18C98 19.2 100 21.1 102 22.7M138 13.5C140 15 142 16.8 144 18C146 19.2 148 20.8 150 22.2M186 14.7C188 15.9 190 17.3 192 18C194 18.7 196 19.6 198 20.3"/><path d="M36 12.5C40 12.5 44 16 48 18C52 20 56 24.7 60 24.7M84 10.7C88 10.7 92 15.5 96 18C100 20.5 104 25.5 108 25.5M132 10.7C136 10.7 140 15.7 144 18C148 20.3 152 24.7 156 24.7M180 12.5C184 12.5 188 16.5 192 18C196 19.5 200 21.4 204 21.4"/></g></svg><svg class="face" width="46" height="46" viewBox="0 0 120 120" aria-hidden="true"><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey"><rect x="52.2" y="46.5" width="7.5" height="17" rx="3.8" transform="rotate(-21 56 55)"/><rect x="72.2" y="42.5" width="9.5" height="23" rx="4.8" transform="rotate(-21 77 54)"/></g></g></svg><span class="pvk"><svg class="ic" width="12" height="12" aria-hidden="true"><use href="#i-check"/></svg></span></span><span>ים</span></button><button class="tt" data-set-theme="lilac" aria-pressed="false"><span class="pv" data-theme="lilac"><svg class="braid b-show" width="216" height="36" viewBox="0 0 216 36" aria-hidden="true"><g class="by" stroke-width="2.2"><path d="M0 18C2 17.4 8 14.6 12 14.6M36 23.5C40 23.5 44 20 48 18C52 16 56 11.3 60 11.3M84 25.3C88 25.3 92 20.5 96 18C100 15.5 104 10.5 108 10.5M132 25.3C136 25.3 140 20.3 144 18C148 15.7 152 11.3 156 11.3M180 23.5C184 23.5 188 19.5 192 18C196 16.5 200 14.6 204 14.6C208 14.6 214 17.4 216 18"/></g><g class="ba" stroke-width="2.2"><path d="M0 18C2 18.6 8 21.4 12 21.4C16 21.4 20 19.5 24 18C28 16.5 32 12.5 36 12.5M60 24.7C64 24.7 68 20.3 72 18C76 15.7 80 10.7 84 10.7M108 25.5C112 25.5 116 20.5 120 18C124 15.5 128 10.7 132 10.7M156 24.7C160 24.7 164 20 168 18C172 16 176 12.5 180 12.5M204 21.4C208 21.4 214 18.6 216 18"/></g><g class="by" stroke-width="2.2"><path class="cs" stroke-width="6.2" d="M18 15.7C20 16.4 22 17.3 24 18C26 18.7 28 20.1 30 21.3M66 13.8C68 15.2 70 16.8 72 18C74 19.2 76 21 78 22.5M114 13.3C116 14.9 118 16.8 120 18C122 19.2 124 21.1 126 22.6M162 13.9C164 15.3 166 17 168 18C170 19 172 20.4 174 21.5"/><path d="M12 14.6C16 14.6 20 16.5 24 18C28 19.5 32 23.5 36 23.5M60 11.3C64 11.3 68 15.7 72 18C76 20.3 80 25.3 84 25.3M108 10.5C112 10.5 116 15.5 120 18C124 20.5 128 25.3 132 25.3M156 11.3C160 11.3 164 16 168 18C172 20 176 23.5 180 23.5"/></g><g class="ba" stroke-width="2.2"><path class="cs" stroke-width="6.2" d="M42 14.5C44 15.6 46 17 48 18C50 19 52 20.7 54 22.1M90 13.4C92 14.9 94 16.8 96 18C98 19.2 100 21.1 102 22.7M138 13.5C140 15 142 16.8 144 18C146 19.2 148 20.8 150 22.2M186 14.7C188 15.9 190 17.3 192 18C194 18.7 196 19.6 198 20.3"/><path d="M36 12.5C40 12.5 44 16 48 18C52 20 56 24.7 60 24.7M84 10.7C88 10.7 92 15.5 96 18C100 20.5 104 25.5 108 25.5M132 10.7C136 10.7 140 15.7 144 18C148 20.3 152 24.7 156 24.7M180 12.5C184 12.5 188 16.5 192 18C196 19.5 200 21.4 204 21.4"/></g></svg><svg class="face" width="46" height="46" viewBox="0 0 120 120" aria-hidden="true"><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey"><rect x="52.2" y="46.5" width="7.5" height="17" rx="3.8" transform="rotate(-21 56 55)"/><rect x="72.2" y="42.5" width="9.5" height="23" rx="4.8" transform="rotate(-21 77 54)"/></g></g></svg><span class="pvk"><svg class="ic" width="12" height="12" aria-hidden="true"><use href="#i-check"/></svg></span></span><span>לילך</span></button><button class="tt" data-set-theme="sage" aria-pressed="false"><span class="pv" data-theme="sage"><svg class="braid b-show" width="216" height="36" viewBox="0 0 216 36" aria-hidden="true"><g class="by" stroke-width="2.2"><path d="M0 18C2 17.4 8 14.6 12 14.6M36 23.5C40 23.5 44 20 48 18C52 16 56 11.3 60 11.3M84 25.3C88 25.3 92 20.5 96 18C100 15.5 104 10.5 108 10.5M132 25.3C136 25.3 140 20.3 144 18C148 15.7 152 11.3 156 11.3M180 23.5C184 23.5 188 19.5 192 18C196 16.5 200 14.6 204 14.6C208 14.6 214 17.4 216 18"/></g><g class="ba" stroke-width="2.2"><path d="M0 18C2 18.6 8 21.4 12 21.4C16 21.4 20 19.5 24 18C28 16.5 32 12.5 36 12.5M60 24.7C64 24.7 68 20.3 72 18C76 15.7 80 10.7 84 10.7M108 25.5C112 25.5 116 20.5 120 18C124 15.5 128 10.7 132 10.7M156 24.7C160 24.7 164 20 168 18C172 16 176 12.5 180 12.5M204 21.4C208 21.4 214 18.6 216 18"/></g><g class="by" stroke-width="2.2"><path class="cs" stroke-width="6.2" d="M18 15.7C20 16.4 22 17.3 24 18C26 18.7 28 20.1 30 21.3M66 13.8C68 15.2 70 16.8 72 18C74 19.2 76 21 78 22.5M114 13.3C116 14.9 118 16.8 120 18C122 19.2 124 21.1 126 22.6M162 13.9C164 15.3 166 17 168 18C170 19 172 20.4 174 21.5"/><path d="M12 14.6C16 14.6 20 16.5 24 18C28 19.5 32 23.5 36 23.5M60 11.3C64 11.3 68 15.7 72 18C76 20.3 80 25.3 84 25.3M108 10.5C112 10.5 116 15.5 120 18C124 20.5 128 25.3 132 25.3M156 11.3C160 11.3 164 16 168 18C172 20 176 23.5 180 23.5"/></g><g class="ba" stroke-width="2.2"><path class="cs" stroke-width="6.2" d="M42 14.5C44 15.6 46 17 48 18C50 19 52 20.7 54 22.1M90 13.4C92 14.9 94 16.8 96 18C98 19.2 100 21.1 102 22.7M138 13.5C140 15 142 16.8 144 18C146 19.2 148 20.8 150 22.2M186 14.7C188 15.9 190 17.3 192 18C194 18.7 196 19.6 198 20.3"/><path d="M36 12.5C40 12.5 44 16 48 18C52 20 56 24.7 60 24.7M84 10.7C88 10.7 92 15.5 96 18C100 20.5 104 25.5 108 25.5M132 10.7C136 10.7 140 15.7 144 18C148 20.3 152 24.7 156 24.7M180 12.5C184 12.5 188 16.5 192 18C196 19.5 200 21.4 204 21.4"/></g></svg><svg class="face" width="46" height="46" viewBox="0 0 120 120" aria-hidden="true"><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey"><rect x="52.2" y="46.5" width="7.5" height="17" rx="3.8" transform="rotate(-21 56 55)"/><rect x="72.2" y="42.5" width="9.5" height="23" rx="4.8" transform="rotate(-21 77 54)"/></g></g></svg><span class="pvk"><svg class="ic" width="12" height="12" aria-hidden="true"><use href="#i-check"/></svg></span></span><span>מרווה</span></button><button class="tt" data-set-theme="graphite" aria-pressed="false"><span class="pv" data-theme="graphite"><svg class="braid b-show" width="216" height="36" viewBox="0 0 216 36" aria-hidden="true"><g class="by" stroke-width="2.2"><path d="M0 18C2 17.4 8 14.6 12 14.6M36 23.5C40 23.5 44 20 48 18C52 16 56 11.3 60 11.3M84 25.3C88 25.3 92 20.5 96 18C100 15.5 104 10.5 108 10.5M132 25.3C136 25.3 140 20.3 144 18C148 15.7 152 11.3 156 11.3M180 23.5C184 23.5 188 19.5 192 18C196 16.5 200 14.6 204 14.6C208 14.6 214 17.4 216 18"/></g><g class="ba" stroke-width="2.2"><path d="M0 18C2 18.6 8 21.4 12 21.4C16 21.4 20 19.5 24 18C28 16.5 32 12.5 36 12.5M60 24.7C64 24.7 68 20.3 72 18C76 15.7 80 10.7 84 10.7M108 25.5C112 25.5 116 20.5 120 18C124 15.5 128 10.7 132 10.7M156 24.7C160 24.7 164 20 168 18C172 16 176 12.5 180 12.5M204 21.4C208 21.4 214 18.6 216 18"/></g><g class="by" stroke-width="2.2"><path class="cs" stroke-width="6.2" d="M18 15.7C20 16.4 22 17.3 24 18C26 18.7 28 20.1 30 21.3M66 13.8C68 15.2 70 16.8 72 18C74 19.2 76 21 78 22.5M114 13.3C116 14.9 118 16.8 120 18C122 19.2 124 21.1 126 22.6M162 13.9C164 15.3 166 17 168 18C170 19 172 20.4 174 21.5"/><path d="M12 14.6C16 14.6 20 16.5 24 18C28 19.5 32 23.5 36 23.5M60 11.3C64 11.3 68 15.7 72 18C76 20.3 80 25.3 84 25.3M108 10.5C112 10.5 116 15.5 120 18C124 20.5 128 25.3 132 25.3M156 11.3C160 11.3 164 16 168 18C172 20 176 23.5 180 23.5"/></g><g class="ba" stroke-width="2.2"><path class="cs" stroke-width="6.2" d="M42 14.5C44 15.6 46 17 48 18C50 19 52 20.7 54 22.1M90 13.4C92 14.9 94 16.8 96 18C98 19.2 100 21.1 102 22.7M138 13.5C140 15 142 16.8 144 18C146 19.2 148 20.8 150 22.2M186 14.7C188 15.9 190 17.3 192 18C194 18.7 196 19.6 198 20.3"/><path d="M36 12.5C40 12.5 44 16 48 18C52 20 56 24.7 60 24.7M84 10.7C88 10.7 92 15.5 96 18C100 20.5 104 25.5 108 25.5M132 10.7C136 10.7 140 15.7 144 18C148 20.3 152 24.7 156 24.7M180 12.5C184 12.5 188 16.5 192 18C196 19.5 200 21.4 204 21.4"/></g></svg><svg class="face" width="46" height="46" viewBox="0 0 120 120" aria-hidden="true"><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey"><rect x="52.2" y="46.5" width="7.5" height="17" rx="3.8" transform="rotate(-21 56 55)"/><rect x="72.2" y="42.5" width="9.5" height="23" rx="4.8" transform="rotate(-21 77 54)"/></g></g></svg><span class="pvk"><svg class="ic" width="12" height="12" aria-hidden="true"><use href="#i-check"/></svg></span></span><span>גרפיט</span></button><button class="tt" data-set-theme="morning" aria-pressed="false"><span class="pv" data-theme="morning"><svg class="braid b-show" width="216" height="36" viewBox="0 0 216 36" aria-hidden="true"><g class="by" stroke-width="2.2"><path d="M0 18C2 17.4 8 14.6 12 14.6M36 23.5C40 23.5 44 20 48 18C52 16 56 11.3 60 11.3M84 25.3C88 25.3 92 20.5 96 18C100 15.5 104 10.5 108 10.5M132 25.3C136 25.3 140 20.3 144 18C148 15.7 152 11.3 156 11.3M180 23.5C184 23.5 188 19.5 192 18C196 16.5 200 14.6 204 14.6C208 14.6 214 17.4 216 18"/></g><g class="ba" stroke-width="2.2"><path d="M0 18C2 18.6 8 21.4 12 21.4C16 21.4 20 19.5 24 18C28 16.5 32 12.5 36 12.5M60 24.7C64 24.7 68 20.3 72 18C76 15.7 80 10.7 84 10.7M108 25.5C112 25.5 116 20.5 120 18C124 15.5 128 10.7 132 10.7M156 24.7C160 24.7 164 20 168 18C172 16 176 12.5 180 12.5M204 21.4C208 21.4 214 18.6 216 18"/></g><g class="by" stroke-width="2.2"><path class="cs" stroke-width="6.2" d="M18 15.7C20 16.4 22 17.3 24 18C26 18.7 28 20.1 30 21.3M66 13.8C68 15.2 70 16.8 72 18C74 19.2 76 21 78 22.5M114 13.3C116 14.9 118 16.8 120 18C122 19.2 124 21.1 126 22.6M162 13.9C164 15.3 166 17 168 18C170 19 172 20.4 174 21.5"/><path d="M12 14.6C16 14.6 20 16.5 24 18C28 19.5 32 23.5 36 23.5M60 11.3C64 11.3 68 15.7 72 18C76 20.3 80 25.3 84 25.3M108 10.5C112 10.5 116 15.5 120 18C124 20.5 128 25.3 132 25.3M156 11.3C160 11.3 164 16 168 18C172 20 176 23.5 180 23.5"/></g><g class="ba" stroke-width="2.2"><path class="cs" stroke-width="6.2" d="M42 14.5C44 15.6 46 17 48 18C50 19 52 20.7 54 22.1M90 13.4C92 14.9 94 16.8 96 18C98 19.2 100 21.1 102 22.7M138 13.5C140 15 142 16.8 144 18C146 19.2 148 20.8 150 22.2M186 14.7C188 15.9 190 17.3 192 18C194 18.7 196 19.6 198 20.3"/><path d="M36 12.5C40 12.5 44 16 48 18C52 20 56 24.7 60 24.7M84 10.7C88 10.7 92 15.5 96 18C100 20.5 104 25.5 108 25.5M132 10.7C136 10.7 140 15.7 144 18C148 20.3 152 24.7 156 24.7M180 12.5C184 12.5 188 16.5 192 18C196 19.5 200 21.4 204 21.4"/></g></svg><svg class="face" width="46" height="46" viewBox="0 0 120 120" aria-hidden="true"><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey"><rect x="52.2" y="46.5" width="7.5" height="17" rx="3.8" transform="rotate(-21 56 55)"/><rect x="72.2" y="42.5" width="9.5" height="23" rx="4.8" transform="rotate(-21 77 54)"/></g></g></svg><span class="pvk"><svg class="ic" width="12" height="12" aria-hidden="true"><use href="#i-check"/></svg></span></span><span>בוקר</span></button><button class="tt" data-set-theme="coral-light" aria-pressed="false"><span class="pv" data-theme="coral-light"><svg class="braid b-show" width="216" height="36" viewBox="0 0 216 36" aria-hidden="true"><g class="by" stroke-width="2.2"><path d="M0 18C2 17.4 8 14.6 12 14.6M36 23.5C40 23.5 44 20 48 18C52 16 56 11.3 60 11.3M84 25.3C88 25.3 92 20.5 96 18C100 15.5 104 10.5 108 10.5M132 25.3C136 25.3 140 20.3 144 18C148 15.7 152 11.3 156 11.3M180 23.5C184 23.5 188 19.5 192 18C196 16.5 200 14.6 204 14.6C208 14.6 214 17.4 216 18"/></g><g class="ba" stroke-width="2.2"><path d="M0 18C2 18.6 8 21.4 12 21.4C16 21.4 20 19.5 24 18C28 16.5 32 12.5 36 12.5M60 24.7C64 24.7 68 20.3 72 18C76 15.7 80 10.7 84 10.7M108 25.5C112 25.5 116 20.5 120 18C124 15.5 128 10.7 132 10.7M156 24.7C160 24.7 164 20 168 18C172 16 176 12.5 180 12.5M204 21.4C208 21.4 214 18.6 216 18"/></g><g class="by" stroke-width="2.2"><path class="cs" stroke-width="6.2" d="M18 15.7C20 16.4 22 17.3 24 18C26 18.7 28 20.1 30 21.3M66 13.8C68 15.2 70 16.8 72 18C74 19.2 76 21 78 22.5M114 13.3C116 14.9 118 16.8 120 18C122 19.2 124 21.1 126 22.6M162 13.9C164 15.3 166 17 168 18C170 19 172 20.4 174 21.5"/><path d="M12 14.6C16 14.6 20 16.5 24 18C28 19.5 32 23.5 36 23.5M60 11.3C64 11.3 68 15.7 72 18C76 20.3 80 25.3 84 25.3M108 10.5C112 10.5 116 15.5 120 18C124 20.5 128 25.3 132 25.3M156 11.3C160 11.3 164 16 168 18C172 20 176 23.5 180 23.5"/></g><g class="ba" stroke-width="2.2"><path class="cs" stroke-width="6.2" d="M42 14.5C44 15.6 46 17 48 18C50 19 52 20.7 54 22.1M90 13.4C92 14.9 94 16.8 96 18C98 19.2 100 21.1 102 22.7M138 13.5C140 15 142 16.8 144 18C146 19.2 148 20.8 150 22.2M186 14.7C188 15.9 190 17.3 192 18C194 18.7 196 19.6 198 20.3"/><path d="M36 12.5C40 12.5 44 16 48 18C52 20 56 24.7 60 24.7M84 10.7C88 10.7 92 15.5 96 18C100 20.5 104 25.5 108 25.5M132 10.7C136 10.7 140 15.7 144 18C148 20.3 152 24.7 156 24.7M180 12.5C184 12.5 188 16.5 192 18C196 19.5 200 21.4 204 21.4"/></g></svg><svg class="face" width="46" height="46" viewBox="0 0 120 120" aria-hidden="true"><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey"><rect x="52.2" y="46.5" width="7.5" height="17" rx="3.8" transform="rotate(-21 56 55)"/><rect x="72.2" y="42.5" width="9.5" height="23" rx="4.8" transform="rotate(-21 77 54)"/></g></g></svg><span class="pvk"><svg class="ic" width="12" height="12" aria-hidden="true"><use href="#i-check"/></svg></span></span><span>קורל בהיר</span></button></div>
+  <p class="keep"><i style="background:var(--warn)"></i><span>בכל ערכה ענבר נשאר "מחכה לך" ואדום נשאר "עצור". הפנים מקבלות את צבע הסוכן.</span></p>
+</div>
+</div></figure>
+  <figure><figcaption><span class="n">11</span><b>החלון הראשי בערכה בהירה</b><span>קורל בהיר: אותם רכיבים, ערכים אחרים</span></figcaption><div class="win" data-theme="coral-light">
+<header class="hd">
+  <div class="who"><span class="hf"><svg class="face" width="40" height="40" viewBox="0 0 120 120" aria-hidden="true"><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey"><rect x="42.2" y="47.8" width="11.5" height="20.5" rx="5.8"/><rect x="66" y="44.8" width="12" height="23.5" rx="6"/></g></g></svg><i class="dot w"></i></span><div><b>Dana-PC</b><small>בחירה אוטומטית · <bdi dir="ltr">sonnet</bdi></small></div></div>
+  <div class="hd-end"><button class="ib" title="הגדרות"><svg class="ic" width="19" height="19" aria-hidden="true"><use href="#i-gear"/></svg></button></div>
+</header>
+<div class="conv">
+  <div class="day">היום · <bdi>14:32</bdi></div>
+  <div class="me">תמלא את טופס ההזמנה שפתוח בדפדפן: דנה לוי, מידה גדולה, עם עטיפת מתנה.</div>
+  <div class="ag">
+    <p>בטח. הטופס פתוח מולי, אני ממלא אותו עכשיו.</p>
+    <ol class="thread">
+      <li class="done"><i></i>צילמתי את המסך ומצאתי את הטופס</li>
+      <li class="done"><i></i>מילאתי שם ומידה</li>
+      <li class="done"><i></i>סימנתי עטיפת מתנה</li>
+      <li class="now hold"><i></i><span class="tool"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-monitor"/></svg>עובד על המסך · ממלא את הטופס<span class="held" title="מושהה עד שתענה"><u></u><u></u></span></span></li>
+      <li class="wait"><i></i><div class="ask">
+  <div class="ask-eb"><i></i>עצרתי לפני השליחה<span class="tag">שליחה</span></div>
+  <div class="ask-t"><b>לאשר את הפעולה?</b></div>
+  <div class="what"><b>שליחת ההזמנה באתר <bdi dir="ltr">shop.example</bdi></b><span>דנה לוי · מידה גדולה · עטיפת מתנה</span></div>
+  <p class="undo"><svg class="ic" width="15" height="15" aria-hidden="true"><use href="#i-alert"/></svg>אחרי השליחה אי אפשר לבטל מכאן.</p>
+  <div class="ask-b"><button class="btn yes">כן</button><button class="btn no">לא</button></div>
+</div></li>
+    </ol>
+  </div>
+</div>
+<div class="composer"><span class="ph">מה לעשות?</span><button class="mic" title="שיחה קולית"><svg class="ic" width="21" height="21" aria-hidden="true"><use href="#i-mic"/></svg></button></div>
+</div></figure>
+  <figure><figcaption><span class="n">12</span><b>איך בנויה ערכה</b><span>המשתנים, הכללים והניגודיות</span></figcaption><div class="spec">
+  <h3>ערכה היא 13 משתנים</h3>
+  <p>מחליפים את הערכים, והכול מתחלף: חלונות, חוטים, פנים. ברכיבים עצמם אין צבע כתוב.</p>
+  <div class="vars"><code>--bg</code><span>רקע החלון</span><i style="background:var(--bg)"></i><code>--p1</code><span>לוח: כרטיס, שדה</span><i style="background:var(--p1)"></i><code>--p2</code><span>לוח מורם: כפתור משני, סמל</span><i style="background:var(--p2)"></i><code>--line</code><span>קו מפריד</span><i style="background:var(--line)"></i><code>--line2</code><span>קו של בקר</span><i style="background:var(--line2)"></i><code>--tx</code><span>טקסט</span><i style="background:var(--tx)"></i><code>--tx2</code><span>טקסט משני</span><i style="background:var(--tx2)"></i><code>--tx3</code><span>רמז (לפחות <bdi dir="ltr">4.5:1</bdi>)</span><i style="background:var(--tx3)"></i><code>--you</code><span>החוט שלך, ההודעה שלך, "כן"</span><i style="background:var(--you)"></i><code>--you-ink</code><span>הכיתוב על "כן"</span><i style="background:var(--you-ink)"></i><code>--co</code><span>החוט של הסוכן, הפנים, מה שנבחר</span><i style="background:var(--co)"></i><code>--co-ink</code><span>מה שמונח על צבע הסוכן: סמל, עיניים</span><i style="background:var(--co-ink)"></i><code>--co-tx</code><span>טקסט בצבע הסוכן</span><i style="background:var(--co-tx)"></i></div>
+  <ul class="rules">
+    <li><i style="background:var(--warn)"></i><span><b>ענבר ואדום קבועים.</b> "מחכה לך" ו"עצור" נראים אותו דבר בכל ערכה; בבהירות רק מכהים אותם.</span></li>
+    <li><i style="background:var(--co)"></i><span><b>הפנים בצבע הסוכן.</b> גוף: <code dir="ltr">--co</code>. עיניים: <code dir="ltr">--co-ink</code>. האור והצל הם שכבה קבועה מעל. סמל היישום נשאר קורל.</span></li>
+    <li><i style="background:var(--tx2)"></i><span><b>כל השאר נגזר.</b> רקעים צבועים, קווים והילות מחושבים מאותם 13 בעזרת <code dir="ltr">color-mix</code>.</span></li>
+  </ul>
+  <table class="ct">
+    <tr><th>ניגודיות מול הרקע</th><th>טקסט</th><th>משני</th><th>הסוכן</th><th>ענבר</th><th>אדום</th></tr>
+    <tr><td><span><i data-theme="coral"></i>קורל</span></td><td>17.6</td><td>7.0</td><td>11.3</td><td>9.0</td><td>5.0</td></tr><tr><td><span><i data-theme="sea"></i>ים</span></td><td>17.5</td><td>7.6</td><td>12.8</td><td>8.9</td><td>5.0</td></tr><tr><td><span><i data-theme="lilac"></i>לילך</span></td><td>17.3</td><td>7.3</td><td>11.7</td><td>9.0</td><td>5.0</td></tr><tr><td><span><i data-theme="sage"></i>מרווה</span></td><td>17.5</td><td>7.5</td><td>13.1</td><td>8.9</td><td>5.0</td></tr><tr><td><span><i data-theme="graphite"></i>גרפיט</span></td><td>17.5</td><td>7.2</td><td>12.0</td><td>8.9</td><td>5.0</td></tr><tr><td><span><i data-theme="morning"></i>בוקר</span></td><td>16.0</td><td>6.3</td><td>6.0</td><td>5.8</td><td>5.3</td></tr><tr><td><span><i data-theme="coral-light"></i>קורל בהיר</span></td><td>15.8</td><td>6.4</td><td>5.5</td><td>5.8</td><td>5.3</td></tr>
+  </table>
+</div></figure>
+</section>
+
+<section class="changes">
+  <div class="ch-h"><svg class="face" width="64" height="64" viewBox="0 0 120 120" aria-hidden="true"><g class="rg out ra"><path d="M60 10C98 10 110 22 110 60C110 98 98 110 60 110C22 110 10 98 10 60C10 22 22 10 60 10Z" stroke-width="3" opacity=".96"/><path d="M60 2.5C103.7 2.5 117.5 16.3 117.5 60C117.5 103.7 103.7 117.5 60 117.5C16.3 117.5 2.5 103.7 2.5 60C2.5 16.3 16.3 2.5 60 2.5Z" stroke-width="1.8" opacity=".45"/></g><g><path class="fb" d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z"/><path d="M60 16C93.4 16 104 26.6 104 60C104 93.4 93.4 104 60 104C26.6 104 16 93.4 16 60C16 26.6 26.6 16 60 16Z" fill="url(#fshade)"/><path class="fe" d="M60 16.6C93 16.6 103.4 27 103.4 60C103.4 93 93 103.4 60 103.4C27 103.4 16.6 93 16.6 60C16.6 27 27 16.6 60 16.6Z"/><g class="ey talk"><path class="eo" d="M41.5 62.5C41.5 47.9 56.5 47.9 56.5 62.5Q49 59.2 41.5 62.5Z" transform="rotate(-6 49 57)"/><path class="eo" d="M65.2 62C65.2 44.7 82.8 44.7 82.8 62Q74 58.1 65.2 62Z" transform="rotate(-6 74 55.5)"/></g></g></svg><h2>מה השתנה מהבסיס</h2></div>
+  <div class="lines"><p><b>מה נשאר:</b> שני החוטים, מצבי הפנים והטבעות, במת הקול בתחתית החלון, חוט הפעולות עם הקשרים, והמסגרת עם הפס ו"עצור".</p><p><b class="c">הצמה:</b> שני חוטים נקיים שנפגשים תמיד על הציר ועוברים זה מעל זה לסירוגין, כך שגם בתמונה עומדת רואים שזירה ולא גל. כל מצב הוא אותו ציור עם מספרים אחרים.</p><p><b class="c">כרטיס האישור:</b> קודם מה ייעשה ואיפה, אחר כך אם אפשר לבטל, ואז "כן" ו"לא" באותו גודל. "כן" בצבע הקול שלך, וההחלטה נשארת על החוט כקשר באותו צבע. אותה שאלה גם ליד הדמות, בקול ובפס.</p><p><b class="c">הפנים:</b> העיניים הן אותה גלולה כמעט בכל מצב, ומשתנים רק הגובה, ההטיה והמבט. בדיבור הן מחייכות בצורה מלאה ולא בקשתות מצוירות; בבקשת אישור המבט ישר ויש תג ענבר.</p><p><b class="c">הדמות על שולחן העבודה:</b> התפריט הוא בועה אחת עם שלושה כפתורים ושמות במקום מניפה, ונוספה כתובית ליד הדמות כדי לדבר איתה בלי לפתוח חלון.</p><p><b class="c">הרשאות והפס:</b> נוספו המתג "עבודה על המסך" ופס שמירה שדבוק לתחתית. בפס שעל המסך יש Esc ליד "עצור", ועוד שני מצבים: מחכה לאישור, ואחרי עצירה.</p><p><b class="c">קריאות ו-RTL:</b> אין טקסט מתחת ל-12 פיקסלים, צבעי הטקסט עוברים <bdi dir="ltr">4.5:1</bdi> (בשביל זה האדום המלא של "עצור" הוכהה מעט), המירכאות ישרות, ואנגלית ומספרים מבודדים כך שהפיסוק נשאר במקומו.</p><p><b class="c">ערכות צבעים:</b> הכול נשען על 13 משתנים, וערכה היא רק הערכים שלהם. יש שבע, שתיים מהן בהירות; הפנים תמיד בצבע הסוכן, וענבר ואדום קבועים. בוחרים בהגדרות, תחת כללי; לחיצה על ערכה בלוח מחליפה את כולו.</p><p><b class="c">מסכים חדשים:</b> הפעלה ראשונה, רשימת ההגדרות עם שורת מצב לכל סעיף, "מודלים וחשבונות" מלא, והחלון הראשי בערכה בהירה.</p></div>
+</section>
+</main>
+<script>
+/* לחיצה על ערכה: מחליפים רק את data-theme של <html>, והמשתנים עושים את השאר */
+document.addEventListener('click',function(e){
+  var b=e.target.closest('[data-set-theme]');if(!b)return;
+  var t=b.getAttribute('data-set-theme');
+  document.documentElement.setAttribute('data-theme',t);
+  document.querySelectorAll('[data-set-theme]').forEach(function(x){
+    x.setAttribute('aria-pressed',x.getAttribute('data-set-theme')===t?'true':'false');
+  });
+});
+</script>
+</body>
+</html>

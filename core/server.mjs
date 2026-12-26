@@ -21,10 +21,12 @@ import * as mesh from './mesh.mjs';
 import * as totp from './totp.mjs';
 import * as control from './control.mjs';
 import * as voice from './voice.mjs';
+import * as tts from './tts.mjs';
 import * as witbox from './witbox.mjs';
 import { authorizeChange } from './control.mjs';
+import * as android from './android.mjs';
 export { authorizeChange };
-import { TOOLS } from './tools/index.mjs';
+import { TOOLS, onThisDevice } from './tools/index.mjs';
 
 const UI = path.join(ROOT, 'ui');
 const MIME = { '.png': 'image/png', '.ico': 'image/x-icon', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json' };
@@ -43,20 +45,20 @@ let meshPort = 0;
 async function fullState() {
   const priv = plat.privileges(), pc = publicConfig();
   return { version: VERSION, config: { ...pc, provider: providers.currentPublic(), accounts: pc.accounts.map((a) => ({ ...a, name: providers.nameOf(config.accounts.find((x) => x.id === a.id)), ratings: Object.fromEntries(a.models.slice(0, 400).map((m) => [m, providers.ratingOf(providers.ref(a.id, m)).level])) })) },
-    models: { mode: config.models.mode, current: providers.current(), pool: providers.pool() },
+    models: { mode: config.models.mode, current: providers.current(), pool: providers.pool(), effort: config.models.effort || 'auto', fallback: providers.fallbackList() },
     privileges: priv, levels: { user: true, admin: plat.levelAllowed('admin', priv), root: plat.levelAllowed('root', priv) },
     enterprise: plat.enterprise(), authMethods: plat.authMethods(), platform: plat.describe(),
     approvals: policy.pendingApprovals(), conflicts: memory.conflicts(), roles: memory.ROLES, topics: memory.TOPICS,
-    tools: TOOLS.map((t) => ({ name: t.name, description: t.description.split('.')[0] })), catalog: providers.catalog(),
+    tools: onThisDevice().map((t) => ({ name: t.name, description: t.description.split('.')[0] })), catalog: providers.catalog(),
     mesh: await mesh.status(), devices: await mesh.devices(false), manyDevices: trustedPeers().length > 0,
-    totpPending: !!config.security.totpSealed && !config.security.totpConfirmed, voice: { local: !!voice.engine() }, witbox: await witbox.status() };
+    totpPending: !!config.security.totpSealed && !config.security.totpConfirmed, voice: { local: !!voice.engine(), voices: tts.voices(), name: tts.current(), rate: Number(config.voice.rate) || 1 }, witbox: await witbox.status() };
 }
 
 const routes = {
   'GET /api/state': async () => fullState(),
   'GET /api/conversations': async () => ({ list: agent.conversations() }),
   'GET /api/conversation': async (q) => ({ id: q.id, items: agent.view(q.id), running: agent.isRunning(q.id) }),
-  'POST /api/conversation/delete': async (q, b) => { agent.forgetConversation(b.id); return { ok: true }; },
+  'POST /api/conversation/delete': async (q, b) => { agent.forgetConversation(b.id); if (b.id === witbox.CONV) witbox.cleared(); return { ok: true }; }, // the conversation with WitBox is one on both sides: emptied here, emptied there
   'POST /api/chat': async (q, b) => {
     const conv = b.conv || agent.newConversation(), text = String(b.text || '').trim(); if (!text) throw fail(400, 'empty');
     if (agent.isRunning(conv)) throw fail(409, 'still working');
@@ -92,16 +94,35 @@ const routes = {
     const by = await authorizeChange(b.auth, control.describe(n));
     control.applyProtected(n, by.by || 'this device'); return { ok: true };
   },
-  'POST /api/settings': async (q, b) => { if (b.lang) config.lang = b.lang === 'en' ? 'en' : 'he'; if (b.voice) config.voice.speak = !!b.voice.speak; if (b.localOnly != null) config.ui.localOnly = !!b.localOnly; if (b.name != null) config.device.name = String(b.name).trim().slice(0, 40) || config.device.name; save(); return { ok: true }; },
+  'POST /api/settings': async (q, b) => { if (b.lang) config.lang = b.lang === 'en' ? 'en' : 'he'; if (b.voice) { if (b.voice.speak != null) config.voice.speak = !!b.voice.speak; if (b.voice.name != null && tts.voices().some((v) => v.id === b.voice.name)) config.voice.name = b.voice.name; if (b.voice.rate != null) config.voice.rate = Math.max(0.6, Math.min(2, Number(b.voice.rate) || 1)); } if (b.localOnly != null) config.ui.localOnly = !!b.localOnly; if (b.name != null) config.device.name = String(b.name).trim().slice(0, 40) || config.device.name; save(); return { ok: true }; },
 
   'POST /api/provider/connect': async (q, b) => providers.connect(b),
+  // ---- the phone (Android): what Android lets the app do now, and the way to the place where the user switches it on
+  'GET /api/android/state': async () => { if (!android.ANDROID) throw fail(404, 'not a phone'); return { ...(await android.state()), device: android.device(), rooted: android.EDITION === 'root' ? android.rooted() : false }; },
+  'POST /api/android/grant': async (q, b) => { if (!android.ANDROID) throw fail(404, 'not a phone'); return android.call('grant', { what: String(b.what || '') }); },
+  // switching a phone tool ON gives the agent more than it had: the same "is it you" as any change of permissions
+  'POST /api/android/tool': async (q, b) => { if (!android.ANDROID) throw fail(404, 'not a phone'); const name = String(b.name || ''), on = !!b.on;
+    if (on && name !== 'hide_codes' || !on && name === 'hide_codes') await authorizeChange(b.auth || {}, `phone tool ${name}: ${on ? 'on' : 'off'}`);
+    return android.call('tool', { name, on }); },
   'GET /api/provider/claude-code': async () => claudecode.status(),
   'POST /api/provider/claude-code/signin': async () => claudecode.openSignIn(),
+  'GET /api/provider/subscriptions': async () => providers.subscriptions(),
+  'POST /api/provider/sub/status': async (q, b) => providers.subStatus(b.id),
+  'POST /api/provider/sub/signin': async (q, b) => providers.subSignIn(b.id),
+  'POST /api/provider/sub/risk': async (q, b) => providers.subAcceptRisk(b.id),
+  'POST /api/provider/sub/signout': async (q, b) => providers.subSignOut(b.account),
+  'GET /api/provider/quotas': async (q) => providers.quotas(q.get?.('force') === '1'),
+  'GET /api/provider/local': async () => providers.detectLocal(),
+  'POST /api/provider/probe': async (q, b) => providers.probe(b.account, b.model),
+  'POST /api/provider/rename': async (q, b) => providers.rename(b.account, b.name),
   'POST /api/provider/refresh': async (q, b) => providers.refresh(b.account),
   // { mode } · { current } · { on: { account, model, on } } · { add: { account, model } }
   'POST /api/provider/choice': async (q, b) => providers.choice(b),
   'POST /api/provider/model': async (q, b) => providers.choice({ current: b.model, mode: 'manual' }),
-  'POST /api/provider/disconnect': async (q, b) => { providers.disconnect(b.account); return { ok: true }; },
+  'POST /api/provider/disconnect': async (q, b) => { const r = await providers.disconnect(b.account); return { ok: true, revoked: r.revoked }; },
+  'POST /api/provider/plan/signin': async (q, b) => providers.planSignIn(b),
+  'POST /api/provider/plan/status': async (q, b) => providers.planStatus(b.id),
+  'POST /api/provider/plan/cancel': async (q, b) => providers.planCancel(b.id),
 
   'GET /api/witbox': async () => witbox.status(),
   'POST /api/witbox/link': async (q, b) => witbox.link({ url: b.url }),
@@ -160,7 +181,16 @@ export async function startServers({ uiPort = config.ui.port } = {}) {
         const on = (e) => res.write(`data: ${JSON.stringify(e)}\n\n`), ka = setInterval(() => res.write(': ka\n\n'), 25000);
         bus.on('event', on); req.on('close', () => { bus.off('event', on); clearInterval(ka); }); return;
       }
-      if (u.pathname === '/api/voice/stt' && req.method === 'POST') return json(res, 200, { text: await voice.transcribe(await readBody(req), u.searchParams.get('lang') || 'auto') });
+      if (u.pathname === '/api/voice/warm' && req.method === 'POST') { tts.warm(); return json(res, 200, voice.warm()); }
+      if (u.pathname === '/api/tts' && req.method === 'POST') { // one sentence in the agent's voice (tts.mjs), as WAV
+        const b = JSON.parse((await readBody(req, 1e5)).toString('utf8') || '{}'), wav = await tts.say({ text: b.text, rate: b.rate || config.voice.rate, voice: b.voice });
+        res.writeHead(200, { 'content-type': 'audio/wav', 'content-length': wav.length, 'cache-control': 'no-store' }); return res.end(wav);
+      }
+      if (u.pathname === '/api/voice/stt' && req.method === 'POST') {
+        const body = await readBody(req), gone = new AbortController(); // the window gave up on this sentence (the user went on talking): stop working on it
+        res.on('close', () => { if (!res.writableEnded) gone.abort(); });
+        return json(res, 200, { text: await voice.transcribe(body, u.searchParams.get('lang') || 'auto', { signal: gone.signal }) });
+      }
       const h = routes[`${req.method} ${u.pathname}`]; if (!h) return json(res, 404, { error: 'not found' });
       const body = req.method === 'POST' ? JSON.parse((await readBody(req, 2e6)).toString('utf8') || '{}') : {};
       json(res, 200, await h(Object.fromEntries(u.searchParams), body));
@@ -184,7 +214,7 @@ export async function startServers({ uiPort = config.ui.port } = {}) {
 }
 
 export async function boot(opts) {
-  load(); const s = await startServers(opts);
-  routines.start(); await mesh.start(s.meshPort); mesh.watch(); witbox.start(agent.send);
+  load(); await android.init(); const s = await startServers(opts);
+  routines.start(); await mesh.start(s.meshPort); mesh.watch(); witbox.start({ send: agent.send, stop: agent.stop, isRunning: agent.isRunning, history: agent.history, add: agent.add, clear: agent.forgetConversation, reload: agent.reload });
   return s;
 }

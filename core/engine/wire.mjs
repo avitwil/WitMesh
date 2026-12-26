@@ -5,6 +5,7 @@
 // thinking{text, sig?, raw?, wire?} | tool_use{id, name, input, bad?} | raw{wire, block}] } · { role: 'tool', id, name,
 // isError, content: [text | image] }, with text = { type, text } and image = { type, data (base64), mimeType }.
 import { ProviderError, noteSecret } from './errors.mjs';
+import { PLAN_ERRORS } from './siwc.mjs';
 
 const textOf = (parts) => (parts || []).filter((p) => p.type === 'text').map((p) => p.text).join('\n');
 const dataUrl = (p) => `data:${p.mimeType || 'image/png'};base64,${p.data}`;
@@ -93,13 +94,13 @@ async function post(t, path, body, headers, signal) {
     throw new ProviderError('could not reach the provider: ' + (e.cause?.code || e.cause?.message || e.message), { kind: 'timeout', provider: t.label });
   } finally { clearTimeout(first); }
   if (!res.ok) {
-    let msg = ''; try { const raw = await res.text(); try { const j = JSON.parse(raw); msg = j.error?.message || j.message || j.error?.type || (typeof j.error === 'string' ? j.error : '') || raw.slice(0, 300); } catch { msg = raw.slice(0, 300); } } catch {}
+    let msg = ''; try { const raw = await res.text(); try { const j = JSON.parse(raw); const plan = PLAN_ERRORS[j.error?.code]; if (plan) throw new ProviderError(plan.text, { status: res.status, kind: plan.kind, provider: t.label }); msg = j.error?.message || j.message || j.error?.type || (typeof j.error === 'string' ? j.error : '') || (typeof j.detail === 'string' ? j.detail : '') || raw.slice(0, 300); } catch (e) { if (e instanceof ProviderError) throw e; msg = raw.slice(0, 300); } } catch (e) { if (e instanceof ProviderError) throw e; }
     const ra = Number(res.headers.get('retry-after')); // seconds; anything else is ignored
     throw new ProviderError(`HTTP ${res.status}: ${msg || res.statusText}`, { status: res.status, retryAfterMs: ra > 0 ? ra * 1000 : 0, provider: t.label });
   }
   return res;
 }
-const streamErr = (e, t) => new ProviderError(e?.message || e?.code || JSON.stringify(e || {}).slice(0, 300), { status: Number(e?.status) || 0, kind: e?.type === 'overloaded_error' ? 'overloaded' : e?.type === 'rate_limit_error' ? 'rate_limit' : undefined, provider: t.label });
+const streamErr = (e, t) => PLAN_ERRORS[e?.code] ? new ProviderError(PLAN_ERRORS[e.code].text, { kind: PLAN_ERRORS[e.code].kind, provider: t.label }) : new ProviderError(e?.message || e?.code || JSON.stringify(e || {}).slice(0, 300), { status: Number(e?.status) || 0, kind: e?.type === 'overloaded_error' ? 'overloaded' : e?.type === 'rate_limit_error' ? 'rate_limit' : undefined, provider: t.label });
 
 // Each tool batch is followed by the images its results carried, in one user message (tool messages themselves are text).
 const imagesAfter = (m, canSee) => (canSee ? (m.content || []).filter((p) => p.type === 'image') : []);
@@ -181,23 +182,26 @@ function responsesBody(q) {
     if (m.role === 'user') input.push({ role: 'user', content: m.content.map((p) => (p.type === 'image' ? (caps.images ? img(p) : { type: 'input_text', text: NO_IMG }) : { type: 'input_text', text: p.text })) });
     else for (const p of m.content) {
       if (p.type === 'text') input.push({ role: 'assistant', content: [{ type: 'output_text', text: p.text }] });
-      else if (p.type === 'tool_use') input.push({ type: 'function_call', call_id: p.id, name: p.name, arguments: JSON.stringify(p.input || {}) });
+      else if (p.type === 'tool_use') input.push({ type: 'function_call', call_id: p.id, name: p.name, ...(p.ns && t.quirks.plan ? { namespace: p.ns } : {}), arguments: JSON.stringify(p.input || {}) });
       else if (p.type === 'thinking' && p.raw && p.wire === 'responses' && m.model === t.model) input.push(p.raw); // its own reasoning items, so the model keeps its chain of thought across tool calls
     }
   }
   flush();
   const body = { model: t.model, input, stream: true, store: false, include: ['reasoning.encrypted_content'], ...(q.system ? { instructions: q.system } : {}), ...(q.sessionId ? { prompt_cache_key: q.sessionId } : {}) };
-  const tools = q.tools.map((x) => ({ type: 'function', name: x.name, description: x.description, parameters: x.schema, strict: false }));
+  let tools = q.tools.map((x) => ({ type: 'function', name: x.name, description: x.description, parameters: x.schema, strict: false }));
+  // on a ChatGPT plan (siwc.mjs) OpenAI takes an app's own tools grouped in a namespace, not as top-level function tools
+  if (t.quirks.plan && tools.length) tools = [{ type: 'namespace', name: PLAN_NS, description: 'The tools of the WitMesh agent on this device.', tools }];
   if (q.search && t.quirks.search) tools.push({ type: 'web_search' });
   if (tools.length) body.tools = tools;
   const out = { ...body, ...q.effortFields, ...t.quirks.body?.(t.model) };
   if (!out.reasoning) delete out.include;
   return out;
 }
+const PLAN_NS = 'witmesh';
 const respUsage = (u) => { if (!u) return null; const cached = u.input_tokens_details?.cached_tokens || 0; return { in: Math.max(0, (u.input_tokens || 0) - cached), out: u.output_tokens || 0, cacheRead: cached, cacheWrite: 0 }; };
 
 async function* responses(q) {
-  const t = q.target, res = await post(t, '/responses', responsesBody(q), t.apiKey ? { authorization: 'Bearer ' + t.apiKey } : {}, q.signal);
+  const t = q.target, key = t.token ? await t.token() : t.apiKey, res = await post({ ...t, apiKey: key }, '/responses', responsesBody(q), key ? { authorization: 'Bearer ' + key } : {}, q.signal);
   const parts = []; let usage = null, stop = 'end', open = false, thinking = false, searched = false;
   for await (const { data: e } of sse(res, t)) {
     const ty = e.type || '';
@@ -206,7 +210,7 @@ async function* responses(q) {
     else if (ty === 'response.output_item.done') {
       const it = e.item || {};
       if (it.type === 'message') { const text = (it.content || []).filter((c) => c.type === 'output_text').map((c) => c.text).join(''); if (text) parts.push({ type: 'text', text }); open = false; }
-      else if (it.type === 'function_call') { const input = parseArgs(it.arguments); parts.push({ type: 'tool_use', id: it.call_id || it.id, name: it.name, input: input || {}, ...(input ? {} : { bad: String(it.arguments) }) }); thinking = false; }
+      else if (it.type === 'function_call') { const input = parseArgs(it.arguments); parts.push({ type: 'tool_use', id: it.call_id || it.id, name: it.name, ...(it.namespace ? { ns: it.namespace } : {}), input: input || {}, ...(input ? {} : { bad: String(it.arguments) }) }); thinking = false; }
       else if (/web_search/.test(it.type || '')) searched = true;   // the provider's own web search ran: what it found is outside content (generic.mjs tells the server)
       else if (it.type === 'reasoning') parts.push({ type: 'thinking', text: (it.summary || []).map((s) => s.text).join('\n'), wire: 'responses', raw: { type: 'reasoning', id: it.id, summary: it.summary || [], ...(it.encrypted_content ? { encrypted_content: it.encrypted_content } : {}) } });
     } else if (ty === 'response.completed' || ty === 'response.incomplete') { usage = respUsage(e.response?.usage); if (ty === 'response.incomplete') stop = 'max_tokens'; }

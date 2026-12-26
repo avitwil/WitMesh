@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1600">
+<title>WitMesh · הצעת עיצוב · haiku</title>
+<style>
+:root{
+  --bg:#0b0b0c; --panel:#111113; --panel2:#17171a; --line:#26262b;
+  --text:#f2f2f3; --muted:#9a9aa2; --ok:#4cc38a; --warn:#e5a23a; --danger:#e5484d; --accent:#d97757;
+  --accent-soft:rgba(217,119,87,.13); --accent-line:rgba(217,119,87,.4);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font-family:system-ui,"Segoe UI","Noto Sans Hebrew",Arial,sans-serif;font-size:14px;line-height:1.5}
+body{width:1600px;min-height:1000px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+p{margin:0}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.grow{flex:1}
+.ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
+
+/* ---------- board ---------- */
+.board{width:1600px;padding:44px 40px 56px}
+.hero{display:flex;align-items:center;gap:28px;padding-bottom:26px;border-bottom:1px solid var(--line)}
+.hero h1{margin:0;font-size:34px;letter-spacing:.01em}
+.hero .lede{margin-top:8px;color:var(--muted);font-size:15px;max-width:720px;line-height:1.75}
+.chips{margin-inline-start:auto;display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;max-width:520px}
+.chip{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 8px;border:1px solid var(--line);border-radius:999px;background:var(--panel);font-size:12px;color:var(--muted);direction:ltr}
+.chip i{width:14px;height:14px;border-radius:50%;border:1px solid #3a3a41}
+
+.sec{margin-top:56px}
+.sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:20px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.sec-head .num{color:var(--accent);font-weight:700;font-size:13px;letter-spacing:.06em}
+.sec-head h2{margin:0;font-size:22px;font-weight:700}
+.sec-head .meta{margin-left:auto;color:var(--muted);font-size:13px}
+.row{display:flex;gap:40px;align-items:flex-start}
+.cap{color:var(--muted);font-size:13px;margin-bottom:12px;min-height:20px}
+.notes{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:16px;align-content:start}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 20px}
+.note h3{margin:0 0 8px;font-size:16px}
+.note p{color:var(--muted);font-size:14px;line-height:1.75}
+
+/* ---------- face (the squircle companion) ---------- */
+.face{--s:84px;position:relative;width:var(--s);height:var(--s);border-radius:34%;flex:none;
+  background:linear-gradient(158deg,#f4ab90 0%,#d97757 46%,#9e4a31 100%);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.28),inset 0 -6px 14px rgba(70,24,10,.28),0 10px 26px rgba(217,119,87,.22);
+  animation:float 5s ease-in-out infinite}
+.face .eye{position:absolute;top:36%;width:8%;height:20%;border-radius:999px;background:#2b140d;rotate:12deg;
+  animation:blink 5.6s infinite}
+.face .eye.l{left:31%}
+.face .eye.r{left:61%;rotate:-12deg}
+.face::before{content:"";position:absolute;inset:-8px;border-radius:inherit;border:2px solid transparent;opacity:0;pointer-events:none}
+.face.listen::before{opacity:1;border-color:rgba(217,119,87,.5);animation:pulse 2.4s ease-out infinite}
+.face.listen .eye{height:24%}
+.face.hear::before{opacity:1;border-color:rgba(217,119,87,.7);animation:pulse 1.1s ease-out infinite}
+.face.hear .eye{height:24%;translate:0 3%}
+.face.think::before{opacity:1;inset:-7px;border-color:transparent;border-top-color:var(--accent);border-right-color:rgba(217,119,87,.3);animation:spin 1.3s linear infinite}
+.face.think .eye{animation:blink 5.6s infinite,look 3.2s ease-in-out infinite}
+.face.speak::before{opacity:1;inset:-10px;border-color:rgba(217,119,87,.45);animation:pulse .9s ease-out infinite}
+.face.speak .eye{animation:blink 5.6s infinite,talk .42s ease-in-out infinite alternate}
+.face.approve::before{opacity:1;inset:-6px;border-color:rgba(229,162,58,.75)}
+.face.approve .eye{height:26%;rotate:0deg;animation:none}
+.face.approve::after{content:"!";position:absolute;top:-6px;right:-6px;width:calc(var(--s) * .36);height:calc(var(--s) * .36);
+  border-radius:50%;background:var(--warn);color:#1b1206;display:grid;place-items:center;font-weight:800;
+  font-size:calc(var(--s) * .24);line-height:1;box-shadow:0 0 0 3px #111113}
+
+@keyframes float{50%{transform:translateY(-3px)}}
+@keyframes blink{0%,92%,100%{scale:1 1}95%{scale:1 .12}}
+@keyframes pulse{0%{transform:scale(.94);opacity:.9}100%{transform:scale(1.2);opacity:0}}
+@keyframes spin{to{rotate:360deg}}
+@keyframes look{0%,100%{translate:0 0}50%{translate:6% -14%}}
+@keyframes talk{from{height:14%}to{height:27%}}
+@keyframes wave{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+@keyframes caret{0%,49%{opacity:1}50%,100%{opacity:0}}
+@keyframes dot{0%,100%{opacity:.35}50%{opacity:1}}
+
+/* ---------- window frame + shared chat parts ---------- */
+.win{width:480px;height:760px;flex:none;border-radius:24px;background:var(--panel);border:1px solid var(--line);
+  overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.whead{height:66px;flex:none;display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--line)}
+.ident{display:flex;align-items:center;gap:10px}
+.nm{font-weight:700;font-size:15px}
+.sub{color:var(--muted);font-size:12px}
+.ibtn{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--muted);flex:none}
+.ibtn:hover{background:var(--panel2)}
+.ibtn.sm{width:38px;height:38px;color:var(--text)}
+.convo{flex:1;padding:18px 16px;display:flex;flex-direction:column;gap:14px;overflow:hidden;min-height:0}
+.msg-user{align-self:flex-end;max-width:82%;background:#1f1f24;border:1px solid var(--line);border-radius:18px 18px 6px 18px;padding:10px 14px;font-size:15px;line-height:1.6}
+.msg-agent{display:flex;flex-direction:column;gap:10px;font-size:15px;line-height:1.7}
+.msg-agent .who{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;font-weight:600}
+.tool{align-self:flex-start;display:flex;align-items:center;gap:9px;padding:8px 12px;border-radius:12px;background:var(--panel2);
+  border:1px solid var(--line);font-size:13px;color:var(--muted)}
+.tool .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:dot 1.2s ease-in-out infinite}
+.approve-card{border:1px solid var(--accent-line);border-radius:16px;padding:14px 16px;
+  background:linear-gradient(180deg,rgba(217,119,87,.12),rgba(217,119,87,.03))}
+.ap-t{font-weight:700;font-size:15px}
+.ap-d{color:var(--muted);font-size:13px;line-height:1.65;margin-top:4px}
+.ap-b{display:flex;gap:10px;margin-top:12px}
+.btn{height:38px;padding:0 22px;border-radius:999px;font-weight:700;font-size:14px;display:inline-grid;place-items:center}
+.btn-yes{background:var(--accent);color:#170c07;min-width:96px}
+.btn-no{border:1px solid var(--line);color:var(--text);min-width:96px;background:var(--panel)}
+.composer{margin:12px;display:flex;align-items:center;gap:6px;padding:6px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);flex:none}
+.composer .ph{flex:1;padding-inline-start:12px;color:#6f6f78;font-size:15px}
+.send{width:36px;height:36px;border-radius:50%;background:var(--text);color:#0b0b0c;display:grid;place-items:center;flex:none}
+
+/* ---------- voice ---------- */
+.stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:16px;padding:30px 26px 0;
+  background:radial-gradient(360px 300px at 50% 30%,rgba(217,119,87,.16),transparent 70%)}
+.st-label{font-size:24px;font-weight:700;margin-top:6px}
+.st-sub{color:var(--muted);font-size:13px;text-align:center;line-height:1.6}
+.score{width:100%;height:72px;display:flex;align-items:center;gap:3px;margin-top:8px}
+.bar{flex:0 0 4px;width:4px;height:calc(var(--h) * 1%);border-radius:4px;background:#8a8a93}
+.bar.a{background:var(--accent)}
+.score.live-u .bar.u{animation:wave 1s ease-in-out infinite;animation-delay:calc(var(--i) * -37ms)}
+.score.live-u .bar.a{opacity:.25}
+.score.live-a .bar.a{animation:wave .8s ease-in-out infinite;animation-delay:calc(var(--i) * -29ms)}
+.score.live-a .bar.u{opacity:.25}
+.caption{width:100%;padding:14px 16px;border-radius:16px;background:var(--panel2);border:1px solid var(--line);margin-top:6px}
+.cap-l{font-size:12px;color:var(--muted);font-weight:600;margin-bottom:4px}
+.cap-t{font-size:16px;line-height:1.7}
+.caret{display:inline-block;width:2px;height:1em;background:var(--accent);vertical-align:-2px;margin-inline-start:2px;animation:caret 1s steps(1) infinite}
+.ctl{align-self:center;margin:0 0 18px;display:flex;gap:14px;align-items:center;padding:10px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);flex:none}
+.rb{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:#1d1d22;border:1px solid var(--line)}
+.rb.muted{background:rgba(229,162,58,.14);border-color:rgba(229,162,58,.5);color:var(--warn)}
+.rb.hang{background:var(--danger);border-color:transparent;color:#fff}
+.states{width:480px;display:flex;flex-direction:column;gap:14px}
+.states h3{margin:0;font-size:18px}
+.states .desc{color:var(--muted);font-size:13px;line-height:1.65;margin-top:-8px}
+.srow{display:flex;align-items:center;gap:18px;padding:16px 18px;border-radius:20px;background:var(--panel);border:1px solid var(--line)}
+.srow .box{width:112px;height:112px;flex:none;display:grid;place-items:center;border-radius:18px;
+  background:radial-gradient(90px 80px at 50% 50%,rgba(217,119,87,.14),transparent 70%),#0e0e10;border:1px solid var(--line)}
+.srow .st{font-weight:700;font-size:16px}
+.srow .sd{color:var(--muted);font-size:13px;line-height:1.65;margin-top:4px}
+
+/* ---------- desktop / avatar ---------- */
+.desk{position:relative;overflow:hidden;border-radius:22px;border:1px solid var(--line);
+  background:radial-gradient(560px 360px at 88% 105%,rgba(217,119,87,.2),transparent 70%),linear-gradient(160deg,#17171b,#0b0b0d)}
+.desk .face{position:absolute}
+.ghost{position:absolute;border-radius:14px;background:#17171b;border:1px solid #242429;padding:18px;display:flex;flex-direction:column;gap:11px}
+.ghost i{display:block;height:8px;border-radius:4px;background:#27272d}
+.ghost .tb{display:flex;gap:6px;margin-bottom:6px}
+.ghost .tb b{width:9px;height:9px;border-radius:50%;background:#2e2e35}
+.dicon{position:absolute;width:70px;text-align:center;font-size:12px;color:#c9c9cf}
+.dicon b{display:block;width:46px;height:46px;margin:0 auto 6px;border-radius:13px;background:#1f1f24;border:1px solid #2b2b31}
+.menu{position:absolute;right:20px;bottom:140px;display:flex;gap:8px;padding:8px;border-radius:999px;
+  background:rgba(23,23,26,.97);border:1px solid var(--line);box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.mb{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#26262b;color:#e8e8ea}
+.mb.on{background:var(--accent);color:#170c07}
+.mini{position:absolute;right:160px;bottom:24px;width:380px;height:520px;border-radius:22px;background:var(--panel);
+  border:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.55)}
+.mini .whead{height:58px}
+.mini .convo{gap:12px;padding:14px}
+.mini .msg-user{font-size:14px;padding:9px 13px}
+.mini .msg-agent{font-size:14px;line-height:1.65}
+.mini .composer{margin:10px}
+.mini .composer .ph{font-size:14px}
+.menu-note{position:absolute;left:24px;top:22px;color:var(--muted);font-size:12px}
+.tiles{display:flex;gap:16px;margin-top:22px}
+.tile{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:14px 14px 16px;display:flex;flex-direction:column;gap:12px}
+.tile .tbox{height:150px;border-radius:14px;display:grid;place-items:center;
+  background:radial-gradient(120px 110px at 50% 50%,rgba(217,119,87,.14),transparent 70%),#0e0e10;border:1px solid var(--line)}
+.tile .tn{font-weight:700;font-size:15px}
+.tile .td{color:var(--muted);font-size:13px;line-height:1.6;margin-top:-6px}
+
+/* ---------- settings ---------- */
+.win.settings{height:990px}
+.sbody{padding:18px 20px;display:flex;flex-direction:column;gap:12px;overflow:hidden;min-height:0}
+.sbody h2{margin:0;font-size:24px}
+.sbody .intro{color:var(--muted);font-size:13px;line-height:1.7;margin-top:-6px}
+.mode{display:flex;gap:14px;align-items:flex-start;padding:15px 16px;border-radius:18px;background:var(--panel2);border:1px solid var(--line)}
+.mode.sel{border-color:var(--accent-line);background:linear-gradient(180deg,rgba(217,119,87,.12),rgba(217,119,87,.03))}
+.radio{width:20px;height:20px;border-radius:50%;border:1.5px solid #5d5d66;flex:none;margin-top:2px}
+.mode.sel .radio{border-color:var(--accent);background:radial-gradient(circle,var(--accent) 0 5px,transparent 6px)}
+.mode .mt{font-weight:700;font-size:16px}
+.mode .md{color:var(--muted);font-size:13px;line-height:1.6;margin-top:3px}
+.expand{margin-top:6px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:12px;width:100%}
+.lbl{font-size:12px;color:var(--muted);font-weight:700}
+.seg{display:flex;background:#0d0d0f;border:1px solid var(--line);border-radius:13px;padding:3px}
+.seg span{flex:1;text-align:center;padding:8px 6px;border-radius:10px;font-size:13px;color:var(--muted)}
+.seg .on{background:rgba(217,119,87,.22);color:var(--text);box-shadow:inset 0 0 0 1px var(--accent-line);font-weight:700}
+.hint{color:var(--muted);font-size:12px;line-height:1.6}
+.swrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.swrow:last-child{border-bottom:0}
+.sw{width:42px;height:24px;border-radius:999px;background:#2c2c33;position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#cfcfd4}
+.sw.on{background:var(--accent)}
+.sw.on::after{left:21px;background:#fff}
+
+/* ---------- screen operation bar ---------- */
+.screen{position:relative;width:1520px;height:400px;border-radius:20px;overflow:hidden;border:1px solid var(--line);
+  background:radial-gradient(700px 400px at 70% 60%,rgba(217,119,87,.07),transparent 70%),linear-gradient(170deg,#141417,#0c0c0e)}
+.faux{position:absolute;left:430px;top:126px;width:660px;height:236px;border-radius:14px;background:#17171b;border:1px solid #262630;overflow:hidden}
+.faux .ft{height:40px;border-bottom:1px solid #262630;display:flex;align-items:center;padding:0 16px;font-weight:700;font-size:14px;color:#c8c8ce}
+.faux .fb{padding:18px 22px;display:grid;grid-template-columns:120px 1fr;gap:14px 16px;align-items:center;font-size:13px;color:#a9a9b1}
+.field{height:34px;border-radius:9px;background:#0e0e11;border:1px solid #2b2b33;padding:0 12px;display:flex;align-items:center;color:#e6e6ea}
+.field.cur{border-color:var(--accent);box-shadow:0 0 0 5px rgba(217,119,87,.2)}
+.opbar{position:absolute;top:0;left:0;right:0;height:66px;background:rgba(17,17,19,.96);border-bottom:1px solid var(--accent-line);
+  display:flex;align-items:center;gap:20px;padding:0 20px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.op-id{display:flex;align-items:center;gap:12px}
+.op-k{color:var(--muted);font-size:12px;font-weight:600}
+.op-t{font-size:15px;font-weight:700;margin-top:1px}
+.op-step{display:flex;flex-direction:column;gap:6px;padding-inline-start:20px;border-inline-start:1px solid var(--line)}
+.prog{display:flex;gap:5px}
+.prog i{width:34px;height:4px;border-radius:4px;background:#2b2b31}
+.prog i.done{background:var(--ok)}
+.prog i.cur{background:var(--accent);animation:dot 1.3s ease-in-out infinite}
+.stop{height:42px;padding:0 20px;border-radius:999px;background:var(--danger);color:#fff;font-weight:700;display:flex;align-items:center;gap:8px;box-shadow:0 8px 22px rgba(229,72,77,.3)}
+.stop .k{font-size:11px;font-weight:600;opacity:.8;margin-inline-start:6px;padding:2px 6px;border-radius:6px;background:rgba(0,0,0,.2)}
+
+/* ---------- concept ---------- */
+.concept{max-width:1180px;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:28px 32px;font-size:16px;line-height:1.85}
+.concept p+p{margin-top:12px}
+.concept ol{margin:12px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.concept li{display:flex;gap:12px}
+.concept li b.n{color:var(--accent);font-weight:800;flex:none}
+.foot{margin-top:40px;color:#6f6f78;font-size:12px}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" stroke-width="3" stroke-dasharray="2.4 2.4"/><circle cx="12" cy="12" r="3.2"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
+    <symbol id="i-mic-off" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 11.2 4.5M18.5 11a6.5 6.5 0 0 1-.6 2.7M12 17.5V21M3 3l18 18"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5.5h16v10.5H9.5L5 20v-4H4z"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol>
+    <symbol id="i-hang" viewBox="0 0 24 24"><path d="M3.5 14.5c4.6-4.4 12.4-4.4 17 0l-2.2 3.3-3.1-1.2v-2.3c-2-.7-4.4-.7-6.4 0v2.3l-3.1 1.2z"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-kbd" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M11 10h.01M15 10h.01M7.5 14h9"/></symbol>
+    <symbol id="i-window" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9.5h18"/></symbol>
+  </defs>
+</svg>
+
+<main class="board">
+
+  <header class="hero">
+    <div class="face" style="--s:76px"><span class="eye l"></span><span class="eye r"></span></div>
+    <div>
+      <h1>WitMesh</h1>
+      <p class="lede">הצעת עיצוב לממשק השולחני: כהה, רגוע, ובאותה משפחה של WitBox. הדמות היא פנים מרובעות ומעוגלות בגוון ההדגשה, והשיחה הקולית היא דו-שיח בין שני קולות.</p>
+    </div>
+    <div class="chips">
+      <span class="chip"><i style="background:#0b0b0c"></i>#0b0b0c רקע</span>
+      <span class="chip"><i style="background:#111113"></i>#111113 פאנל</span>
+      <span class="chip"><i style="background:#26262b"></i>#26262b קו</span>
+      <span class="chip"><i style="background:#d97757"></i>#d97757 הדגשה</span>
+      <span class="chip"><i style="background:#4cc38a"></i>#4cc38a הצלחה</span>
+      <span class="chip"><i style="background:#e5a23a"></i>#e5a23a אישור</span>
+      <span class="chip"><i style="background:#e5484d"></i>#e5484d עצירה</span>
+    </div>
+  </header>
+
+  <!-- 01 -->
+  <section class="sec">
+    <div class="sec-head"><span class="num">01</span><h2>החלון הראשי</h2><span class="meta">480 × 760</span></div>
+    <div class="row">
+      <div class="win">
+        <div class="whead">
+          <div class="ident">
+            <div class="face" style="--s:34px"><span class="eye l"></span><span class="eye r"></span></div>
+            <div><div class="nm">WitMesh</div><div class="sub">sonnet · בחירת מודל אוטומטית</div></div>
+          </div>
+          <span class="grow"></span>
+          <button class="ibtn" aria-label="הגדרות"><svg class="ic"><use href="#i-gear"/></svg></button>
+        </div>
+        <div class="convo">
+          <div class="msg-user">מלא את הטופס עם השם דנה לוי, בחר גודל גדול וסמן עטיפת מתנה.</div>
+          <div class="msg-agent">
+            <div class="who"><div class="face" style="--s:20px"><span class="eye l"></span><span class="eye r"></span></div>WitMesh</div>
+            <p>בסדר. אני פותח את טופס ההזמנה ובודק כל שדה לפני שאמשיך.</p>
+            <div class="tool"><span class="dot"></span>עובד על המסך · ממלא את הטופס</div>
+            <div class="approve-card">
+              <div class="ap-t">לאשר את הפעולה?</div>
+              <div class="ap-d">שליחת טופס ההזמנה באתר. אחרי השליחה אי אפשר לבטל דרך הסוכן.</div>
+              <div class="ap-b"><button class="btn btn-yes">כן</button><button class="btn btn-no">לא</button></div>
+            </div>
+          </div>
+        </div>
+        <div class="composer">
+          <span class="ph">מה לעשות?</span>
+          <button class="ibtn sm" aria-label="מיקרופון"><svg class="ic"><use href="#i-mic"/></svg></button>
+          <button class="send" aria-label="שליחה"><svg class="ic" style="stroke-width:2.2"><use href="#i-send"/></svg></button>
+        </div>
+      </div>
+
+      <div class="notes">
+        <div class="note"><h3>כותרת שקטה</h3><p>שם, מודל ונקודת מצב בשורה אחת. הגלגל של ההגדרות נמצא בקצה השמאלי, במקום שבו העין מחפשת אותו.</p></div>
+        <div class="note"><h3>שיחה שנקראת מהר</h3><p>ההודעה שלך נשענת לשמאל, והתשובה פתוחה על כל הרוחב. שורת הכלי מראה מה הסוכן עושה עכשיו, בלי לפתוח יומן.</p></div>
+        <div class="note"><h3>כרטיס אישור אחד</h3><p>שאלה אחת, פעולה אחת ושני כפתורים. ההסבר נכתב בשפה פשוטה, ולא בשם טכני של כלי פנימי.</p></div>
+        <div class="note"><h3>כתיבה ודיבור יחד</h3><p>המיקרופון נמצא בתוך שורת הכתיבה, כך שאפשר לעבור מהקלדה לדיבור בלי לחפש כפתור אחר.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 -->
+  <section class="sec">
+    <div class="sec-head"><span class="num">02</span><h2>שיחה קולית</h2><span class="meta">אותו חלון, במצב קולי</span></div>
+    <div class="row">
+
+      <div>
+        <div class="cap">שומע אותך: הכתוביות חיות, והציר זז לפי הקול שלך</div>
+        <div class="win">
+          <div class="whead">
+            <div class="ident">
+              <div class="face" style="--s:34px"><span class="eye l"></span><span class="eye r"></span></div>
+              <div><div class="nm">WitMesh</div><div class="sub">sonnet · שיחה קולית</div></div>
+            </div>
+            <span class="grow"></span>
+            <button class="ibtn" aria-label="הגדרות"><svg class="ic"><use href="#i-gear"/></svg></button>
+          </div>
+          <div class="stage">
+            <div class="face hear" style="--s:150px;margin-top:14px"><span class="eye l"></span><span class="eye r"></span></div>
+            <div class="st-label">שומע אותך</div>
+            <div class="st-sub">אני מקשיב. אפשר להפסיק אותי באמצע משפט, ואעצור.</div>
+            <div class="score live-u" data-kind="duet"></div>
+            <div class="caption">
+              <div class="cap-l">שמעתי</div>
+              <div class="cap-t">מלא את הטופס עם השם דנה לוי, בחר גודל גדול ו<span class="caret"></span></div>
+            </div>
+          </div>
+          <div class="ctl">
+            <button class="rb" aria-label="השתק"><svg class="ic"><use href="#i-mic"/></svg></button>
+            <button class="rb" aria-label="הקלדה"><svg class="ic"><use href="#i-kbd"/></svg></button>
+            <button class="rb hang" aria-label="ניתוק"><svg class="ic"><use href="#i-hang"/></svg></button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="cap">מדבר: הציר מתהפך, והקול של הסוכן נכנס לאותו קו</div>
+        <div class="win">
+          <div class="whead">
+            <div class="ident">
+              <div class="face" style="--s:34px"><span class="eye l"></span><span class="eye r"></span></div>
+              <div><div class="nm">WitMesh</div><div class="sub">sonnet · שיחה קולית</div></div>
+            </div>
+            <span class="grow"></span>
+            <button class="ibtn" aria-label="הגדרות"><svg class="ic"><use href="#i-gear"/></svg></button>
+          </div>
+          <div class="stage">
+            <div class="face speak" style="--s:150px;margin-top:14px"><span class="eye l"></span><span class="eye r"></span></div>
+            <div class="st-label">מדבר</div>
+            <div class="st-sub">אפשר להפסיק אותי בכל רגע. פשוט תדבר.</div>
+            <div class="score live-a" data-kind="duet"></div>
+            <div class="caption">
+              <div class="cap-l">הסוכן</div>
+              <div class="cap-t">מילאתי את השם והגודל. לפני שאשלח את הטופס אני צריך את האישור שלך.</div>
+            </div>
+          </div>
+          <div class="ctl">
+            <button class="rb" aria-label="השתק"><svg class="ic"><use href="#i-mic"/></svg></button>
+            <button class="rb" aria-label="הקלדה"><svg class="ic"><use href="#i-kbd"/></svg></button>
+            <button class="rb hang" aria-label="ניתוק"><svg class="ic"><use href="#i-hang"/></svg></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="states">
+        <div>
+          <h3>ארבעה מצבים</h3>
+          <div class="desc">כל מצב נקרא מהדמות עצמה: עיניים, טבעת וקצב. הכתוביות והציר משלימים את התמונה.</div>
+        </div>
+        <div class="srow">
+          <div class="box"><div class="face listen" style="--s:66px"><span class="eye l"></span><span class="eye r"></span></div></div>
+          <div><div class="st">מקשיב</div><div class="sd">המיקרופון פתוח והשיחה ממתינה לך. הטבעת פועמת לאט.</div></div>
+        </div>
+        <div class="srow">
+          <div class="box"><div class="face hear" style="--s:66px"><span class="eye l"></span><span class="eye r"></span></div></div>
+          <div><div class="st">שומע אותך</div><div class="sd">זיהיתי דיבור. הכתוביות מופיעות בזמן אמת, והציר זז לפי הקול שלך.</div></div>
+        </div>
+        <div class="srow">
+          <div class="box"><div class="face think" style="--s:66px"><span class="eye l"></span><span class="eye r"></span></div></div>
+          <div><div class="st">חושב</div><div class="sd">התשובה בדרך. הטבעת מסתובבת והעיניים מביטות למעלה, כך שברור שהוא עובד.</div></div>
+        </div>
+        <div class="srow">
+          <div class="box"><div class="face speak" style="--s:66px"><span class="eye l"></span><span class="eye r"></span></div></div>
+          <div><div class="st">מדבר</div><div class="sd">העיניים זזות עם הקול, והציר מתהפך. אפשר להפסיק אותו במילה.</div></div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- 03 -->
+  <section class="sec">
+    <div class="sec-head"><span class="num">03</span><h2>הדמות על שולחן העבודה</h2><span class="meta">דמות 84 × 84 · חלון צ'אט צף 380 × 520</span></div>
+    <div class="row" style="gap:40px">
+      <div style="flex:1">
+        <div class="cap">לחיצה על הדמות פותחת תפריט של שלושה כפתורים: מיקרופון, צ'אט וחלון מלא</div>
+        <div class="desk" style="height:440px">
+          <div class="ghost" style="left:44px;top:44px;width:430px;height:250px">
+            <div class="tb"><b></b><b></b><b></b></div>
+            <i style="width:70%"></i><i style="width:92%"></i><i style="width:54%"></i><i style="width:82%"></i><i style="width:38%"></i>
+          </div>
+          <div class="dicon" style="left:560px;top:40px"><b></b>מסמכים</div>
+          <div class="dicon" style="left:560px;top:150px"><b></b>הורדות</div>
+          <div class="menu">
+            <button class="mb on" aria-label="מיקרופון"><svg class="ic" style="stroke-width:2"><use href="#i-mic"/></svg></button>
+            <button class="mb" aria-label="צ'אט"><svg class="ic"><use href="#i-chat"/></svg></button>
+            <button class="mb" aria-label="פתיחת חלון מלא"><svg class="ic"><use href="#i-expand"/></svg></button>
+          </div>
+          <div class="face idle" style="--s:84px;right:60px;bottom:40px"><span class="eye l"></span><span class="eye r"></span></div>
+        </div>
+      </div>
+
+      <div style="flex:1">
+        <div class="cap">לחיצה שנייה על הדמות פותחת צ'אט קטן לצדה, בלי לכסות את העבודה</div>
+        <div class="desk" style="height:560px">
+          <div class="ghost" style="left:44px;top:44px;width:420px;height:300px">
+            <div class="tb"><b></b><b></b><b></b></div>
+            <i style="width:64%"></i><i style="width:88%"></i><i style="width:46%"></i><i style="width:76%"></i><i style="width:58%"></i><i style="width:30%"></i>
+          </div>
+          <div class="dicon" style="left:40px;top:400px"><b></b>שולחן</div>
+          <div class="mini">
+            <div class="whead">
+              <div class="ident">
+                <div class="face" style="--s:28px"><span class="eye l"></span><span class="eye r"></span></div>
+                <div><div class="nm" style="font-size:14px">WitMesh</div><div class="sub">sonnet</div></div>
+              </div>
+              <span class="grow"></span>
+              <button class="ibtn" aria-label="פתיחת חלון מלא" style="width:32px;height:32px"><svg class="ic"><use href="#i-expand"/></svg></button>
+              <button class="ibtn" aria-label="סגירה" style="width:32px;height:32px"><svg class="ic"><use href="#i-close"/></svg></button>
+            </div>
+            <div class="convo">
+              <div class="msg-user">איפה החשבונית מנובמבר?</div>
+              <div class="msg-agent"><p>מצאתי אותה: <span class="ltr">~/Documents/invoice-nov.pdf</span>. לפתוח אותה?</p></div>
+            </div>
+            <div class="composer">
+              <span class="ph">מה לעשות?</span>
+              <button class="ibtn sm" aria-label="מיקרופון" style="width:34px;height:34px"><svg class="ic"><use href="#i-mic"/></svg></button>
+              <button class="send" aria-label="שליחה" style="width:34px;height:34px"><svg class="ic" style="stroke-width:2.2"><use href="#i-send"/></svg></button>
+            </div>
+          </div>
+          <div class="face idle" style="--s:84px;right:60px;bottom:24px"><span class="eye l"></span><span class="eye r"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tiles">
+      <div class="tile"><div class="tbox"><div class="face idle" style="--s:84px"><span class="eye l"></span><span class="eye r"></span></div></div><div class="tn">במנוחה</div><div class="td">נושמת לאט ומחכה שתפנה אליה.</div></div>
+      <div class="tile"><div class="tbox"><div class="face listen" style="--s:84px"><span class="eye l"></span><span class="eye r"></span></div></div><div class="tn">מקשיב</div><div class="td">הטבעת פועמת כשהמיקרופון פתוח.</div></div>
+      <div class="tile"><div class="tbox"><div class="face think" style="--s:84px"><span class="eye l"></span><span class="eye r"></span></div></div><div class="tn">חושב</div><div class="td">טבעת מסתובבת, והעיניים מביטות למעלה.</div></div>
+      <div class="tile"><div class="tbox"><div class="face speak" style="--s:84px"><span class="eye l"></span><span class="eye r"></span></div></div><div class="tn">מדבר</div><div class="td">העיניים זזות עם הקול.</div></div>
+      <div class="tile"><div class="tbox"><div class="face approve" style="--s:84px"><span class="eye l"></span><span class="eye r"></span></div></div><div class="tn">ממתין לאישור</div><div class="td">נקודה ענברית עם סימן קריאה, והעיניים ישירות אליך.</div></div>
+    </div>
+  </section>
+
+  <!-- 04 -->
+  <section class="sec">
+    <div class="sec-head"><span class="num">04</span><h2>הרשאות</h2><span class="meta">הגדרות › הרשאות</span></div>
+    <div class="row">
+      <div class="win settings">
+        <div class="whead">
+          <div class="ident"><div><div class="nm" style="font-size:16px">הרשאות</div><div class="sub">Dana-PC</div></div></div>
+          <span class="grow"></span>
+          <button class="ibtn" aria-label="סגירה"><svg class="ic"><use href="#i-close"/></svg></button>
+        </div>
+        <div class="sbody">
+          <h2>הרשאות</h2>
+          <div class="intro">הסוכן פועל על המחשב שלך. כאן קובעים כמה הוא יכול לעשות בלי לשאול.</div>
+
+          <div class="mode">
+            <span class="radio"></span>
+            <div><div class="mt">בסיסיות</div><div class="md">קורא ומחפש לבד. שואל לפני כל שינוי במערכת, שליחה, מחיקה או תשלום.</div></div>
+          </div>
+          <div class="mode">
+            <span class="radio"></span>
+            <div><div class="mt">מלאות</div><div class="md">עובד חופשי, ושואל רק לפני פעולה שאי אפשר לבטל.</div></div>
+          </div>
+          <div class="mode sel" style="flex-direction:column;gap:0">
+            <div style="display:flex;gap:14px;align-items:flex-start;width:100%">
+              <span class="radio"></span>
+              <div><div class="mt">לפי בחירת המשתמש</div><div class="md">מתחילים מהבסיסיות, ובוחרים כל הרשאה בנפרד.</div></div>
+            </div>
+            <div class="expand">
+              <div class="lbl">רמת זהירות</div>
+              <div class="seg"><span>זהירה</span><span class="on">מאוזנת</span><span>חופשית</span></div>
+              <div class="hint">מאוזנת: שואל לפני כל פעולה שמשנה משהו מחוץ לתיקיית העבודה.</div>
+              <div class="lbl" style="margin-top:4px">שאל אותי לפני:</div>
+              <div>
+                <div class="swrow"><span>שליחת הודעה או מייל</span><span class="sw on"></span></div>
+                <div class="swrow"><span>מחיקה או העברה של קבצים</span><span class="sw on"></span></div>
+                <div class="swrow"><span>תשלום, רכישה או העברת כסף</span><span class="sw on"></span></div>
+                <div class="swrow"><span>התקנת תוכנה או שינוי הגדרות מערכת</span><span class="sw on"></span></div>
+                <div class="swrow"><span>כניסה לאתר חדש בפעם הראשונה</span><span class="sw"></span></div>
+                <div class="swrow"><span>שליטה בעכבר ובמקלדת על המסך</span><span class="sw"></span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="notes">
+        <div class="note"><h3>שלוש בחירות, בלי מילון</h3><p>שלוש הקטגוריות נכתבות במשפט אחד, כך שאפשר להבין את ההבטחה במבט אחד, בלי לפתוח הסבר.</p></div>
+        <div class="note"><h3>מתגים לפי סיכון</h3><p>שישה מתגים במקום עשרות כלים. המשתמש שואל על סוג הפעולה, לא על שם הכלי הפנימי.</p></div>
+        <div class="note"><h3>שינוי מיידי</h3><p>כל שינוי נכנס לתוקף מיד, וחזרה לבסיסיות היא לחיצה אחת. אין כפתור שמירה שאפשר לשכוח.</p></div>
+        <div class="note"><h3>מחכה לאישור</h3><p>כשהסוכן ממתין לך, הדמות מסמנת זאת בנקודה ענברית, וכרטיס האישור מופיע בתוך השיחה ולא בחלון נפרד.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 -->
+  <section class="sec">
+    <div class="sec-head"><span class="num">05</span><h2>פעולה על המסך</h2><span class="meta">סרגל עליון, מוצג רק כשהסוכן מפעיל את המסך</span></div>
+    <div class="screen">
+      <div class="faux">
+        <div class="ft">טופס הזמנה</div>
+        <div class="fb">
+          <span>שם מלא</span><div class="field">דנה לוי</div>
+          <span>גודל</span><div class="field cur">גדול</div>
+          <span>עטיפת מתנה</span><div class="field" style="justify-content:space-between"><span>כן</span><span class="sw on" style="width:34px;height:20px"></span></div>
+          <span>הערות</span><div class="field" style="color:#55555d">אופציונלי</div>
+        </div>
+      </div>
+      <div class="opbar">
+        <div class="op-id">
+          <div class="face think" style="--s:34px"><span class="eye l"></span><span class="eye r"></span></div>
+          <div>
+            <div class="op-k">WitMesh עובד על המסך</div>
+            <div class="op-t">מילוי טופס ההזמנה עבור דנה לוי</div>
+          </div>
+        </div>
+        <div class="op-step">
+          <div class="op-k">שלב 3 מתוך 5 · ממלא את שדה הגודל</div>
+          <div class="prog"><i class="done"></i><i class="done"></i><i class="cur"></i><i></i><i></i></div>
+        </div>
+        <div class="grow"></div>
+        <button class="stop"><svg class="ic" style="width:16px;height:16px"><use href="#i-stop"/></svg>עצור<span class="k">Esc</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- concept -->
+  <section class="sec">
+    <div class="sec-head"><span class="num">הרעיון</span><h2>למה זה נראה כך</h2></div>
+    <div class="concept">
+      <p>WitMesh הוא לא חלון צ'אט עם עוד כפתורים, אלא נוכחות קטנה שיושבת על שולחן העבודה. הדמות היא סימן אחד ברור, והמצבים שלה נקראים מיד מהעיניים, מהטבעת ומהקצב, בלי טקסט.</p>
+      <p>השיחה הקולית היא דו-שיח: שני הקולות על ציר אחד, הכתוביות חיות, ואפשר להפסיק את הסוכן באמצע משפט. כל מה שהסוכן עושה על המחשב נראה בסרגל אחד, עם כפתור עצירה תמיד בהישג יד.</p>
+      <p>שלושת השינויים החשובים ביותר מהגרסה הנוכחית:</p>
+      <ol>
+        <li><b class="n">1.</b><span>הדמות מקבלת הבעה: מצבים לפי עיניים וטבעת במקום נקודת סטטוס, והצ'אט הקטן נפתח צמוד אליה.</span></li>
+        <li><b class="n">2.</b><span>השיחה הקולית מתנהגת כדו-שיח: ציר קולות משותף, כתוביות בזמן אמת, וכפתורי השתקה וניתוק בקפסולה אחת.</span></li>
+        <li><b class="n">3.</b><span>פעולה ואישור נראים בבירור: סרגל עליון אחד עם משימה, שלב ועצירה, וכרטיס אישור יחיד במקום התראות מפוזרות.</span></li>
+      </ol>
+    </div>
+    <div class="foot">HTML ו-CSS בלבד. אין משאבים חיצוניים, והגופנים הם גופני המערכת.</div>
+  </section>
+
+</main>
+
+<script>
+  // Fill the duet "score" lines: person (gray) and agent (coral) segments alternate on one timeline.
+  document.querySelectorAll('.score').forEach(function (s) {
+    for (var i = 0; i < 44; i++) {
+      var b = document.createElement('i');
+      var agent = Math.floor(i / 11) % 2 === 1;
+      b.className = 'bar ' + (agent ? 'a' : 'u');
+      var h = 20 + Math.round(72 * Math.abs(Math.sin(i * 0.73 + 1.1) * Math.cos(i * 0.31)));
+      b.style.setProperty('--h', h);
+      b.style.setProperty('--i', i);
+      s.appendChild(b);
+    }
+  });
+</script>
+</body>
+</html>

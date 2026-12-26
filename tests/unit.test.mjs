@@ -179,6 +179,9 @@ test('speech: a sentence the model repeated is said once', async () => {
   const voice = await import('../core/voice.mjs');
   assert.equal(voice.once('פתח את התיקייה ובחר קובץ. פתח את התיקייה ובחר קובץ. פתח את התיקייה ובחר קובץ.'), 'פתח את התיקייה ובחר קובץ.');
   assert.equal(voice.once('Yes. Yes. Open the file.'), 'Yes. Yes. Open the file.'); // short words may be meant twice
+  assert.equal(voice.clean('עצור רגע, אל תמשיך. אל תמשיך. אל תשי. אל תש'), 'עצור רגע, אל תמשיך.');
+  assert.equal(voice.clean(' תודה רבה. '), ''); assert.equal(voice.clean('[מוזיקה]'), '');
+  assert.equal(voice.clean('open the big file now open the big file now open the'), 'open the big file now');
 });
 test('a change that comes through WitBox: plain settings are free, protected ones are named', async () => {
   const control = await import('../core/control.mjs');

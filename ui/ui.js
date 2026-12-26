@@ -1,7 +1,9 @@
 // The small UI toolkit of WitBox (web/ui.js), used as it is so that WitMesh looks and behaves the same: the DOM helper,
 // the icons, toasts, sheets, menus, the bots' faces and the Markdown renderer. Only the API client is WitMesh's own.
 export const S = { dashboard: { widgets: [], suggestions: [] }, bots: [], routines: [], settings: {}, models: [], efforts: [], devices: [], inbox: [], vm: {}, lang: 'he' };
-export const T = (he, en) => (S.lang === 'he' ? he : en ?? he);
+// On a phone the same sentences speak of "the phone" where they say "the computer" (the two words agree in Hebrew).
+const phoneWords = (t) => (typeof t !== 'string' ? t : t.replace(/מחשב/g, 'טלפון').replace(/\bcomputer\b/g, 'phone').replace(/\bComputer\b/g, 'Phone'));
+export const T = (he, en) => { const t = S.lang === 'he' ? he : en ?? he; return S.android ? phoneWords(t) : t; };
 
 for (const m of ['replaceChildren', 'append']) { const o = Element.prototype[m]; Element.prototype[m] = function (...k) { return o.apply(this, k.flat(Infinity).filter((x) => x != null && x !== false)); }; }
 export function h(tag, attrs, ...kids) {
@@ -19,8 +21,9 @@ export function h(tag, attrs, ...kids) {
   return el;
 }
 const P = {
+  alert: 'M12 4l9 16H3zM12 10v5M12 17.5h.01', keyboard: 'M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M17.5 10h.01M8 14h8',
   hangup: 'M3 15c5-5.5 13-5.5 18 0l-2.6 2.4-3.4-2v-2.6c-2-.6-4-.6-6 0v2.6l-3.4 2z', micoff: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3M4 3l16 18',
-  plus: 'M12 5v14M5 12h14', back: 'M15 6l-6 6 6 6', send: 'M12 19V5M5 12l7-7 7 7', stop: 'M7 7h10v10H7z', mic: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3', clip: 'M21 11l-9 9a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8',
+  plus: 'M12 5v14M5 12h14', back: 'M15 6l-6 6 6 6', fwd: 'M9 6l6 6-6 6', send: 'M12 19V5M5 12l7-7 7 7', stop: 'M7 7h10v10H7z', mic: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3', clip: 'M21 11l-9 9a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8',
   monitor: 'M3 5h18v11H3zM8 20h8M12 16v4', mypc: 'M3 5h18v11H3zM8 20h8M12 16v4M9 13c.5-1.500 1.600-2.200 3-2.200s2.500.700 3 2.200M12 7.200a1.600 1.600 0 1 0 0 3.200 1.600 1.600 0 0 0 0-3.200z', gear: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19 12a7 7 0 0 0-.1-1.3l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2.2-1.3L14 3h-4l-.4 2.5a7 7 0 0 0-2.2 1.3l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .9.1 1.3l-2 1.5 2 3.4 2.3-1c.6.6 1.4 1 2.2 1.3L10 21h4l.4-2.5c.8-.3 1.6-.7 2.2-1.3l2.3 1 2-3.4-2-1.5c.1-.4.1-.9.1-1.3z',
   brain: 'M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 0V7a3 3 0 0 0-3-3zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 0', clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2', bell: 'M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7zM10 20a2 2 0 0 0 4 0', devices: 'M3 5h13v9H3zM1 17h17M19 8h3v11h-5', watch: 'M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM12 9.500v2.500l1.500 1.500M9 6.800l.700-3.800h4.600l.700 3.800M9 17.200l.700 3.800h4.600l.700-3.800', x: 'M6 6l12 12M18 6L6 18',
   check: 'M5 12l5 5 9-10', file: 'M6 3h8l4 4v14H6zM14 3v4h4', spark: 'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z', hand: 'M8 12V5a1.5 1.5 0 0 1 3 0v6V4a1.5 1.5 0 0 1 3 0v7V6a1.5 1.5 0 0 1 3 0v8c0 4-2 7-6 7s-5-2-7-6l-1-2a1.5 1.5 0 0 1 2.600-1.500z', rec: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z', wave: 'M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4',
@@ -113,12 +116,10 @@ export function confirmDlg(text, okLabel = T('אישור', 'OK'), danger) {
 }
 
 // Per-device look & feel (stored on this device only): theme, accent colour.
-export function applyPrefs(botColor) {
-  const root = document.documentElement, th = localStorage.cbTheme || 'dark';
-  root.dataset.theme = th === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : th;
-  if (botColor !== undefined) applyPrefs.bot = botColor;
-  const acc = localStorage.cbAccent || '#d97757', c = acc === 'bot' ? applyPrefs.bot || '#d97757' : acc;
-  root.style.setProperty('--acc', /^#fff|^#f2f2f3/i.test(c) ? '#d97757' : c); root.style.setProperty('--acc2', c);
+export function applyPrefs() { // the theme (duet.js): the colours of both voices and of the window
+  const root = document.documentElement, LIGHT = ['morning', 'coral-light'], ALL = ['coral', 'sea', 'lilac', 'sage', 'graphite', ...LIGHT];
+  let t = localStorage.wmTheme || (localStorage.cbTheme === 'light' ? 'coral-light' : 'coral'); if (!ALL.includes(t)) t = 'coral';
+  root.dataset.set = t; root.dataset.theme = LIGHT.includes(t) ? 'light' : 'dark';
 }
 matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', () => applyPrefs());
 export function promptDlg(title, value = '', okLabel = T('שמור', 'Save')) {
@@ -136,6 +137,14 @@ export function promptDlg(title, value = '', okLabel = T('שמור', 'Save')) {
 let fingers = 0, lastTouch = 0;
 addEventListener('touchstart', (e) => { fingers = e.touches.length; lastTouch = Date.now(); }, { capture: true, passive: true });
 for (const ev of ['touchend', 'touchcancel']) addEventListener(ev, (e) => { fingers = e.touches.length; lastTouch = Date.now(); }, { capture: true, passive: true });
+// The phone's Back button: it closes what is open on top (a menu, a sheet, a settings page); only with nothing open does
+// the app itself go to the background. A screen that opens over the conversation has its own Back button in its header.
+window.wmBack = () => {
+  const pm = document.querySelector('.popmenu-back'); if (pm) { pm.remove(); return true; }
+  const top = openModals.at(-1); if (top) { top.close(); return true; }
+  const b = [...document.querySelectorAll('header.head .iconbtn.back')].at(-1); if (b) { b.click(); return true; }
+  return false;
+};
 export function popMenu(x, y, items) {
   document.querySelector('.popmenu-back')?.remove();
   let armed = fingers === 0 && Date.now() - lastTouch > 700; // opened with a mouse: an outside press closes at once

@@ -12,8 +12,8 @@ import path from 'node:path';
 import os from 'node:os';
 import { config, DATA, WIN, uid, emit, bus } from './store.mjs';
 
-export const EFFECTS = ['delete', 'send', 'pay', 'install', 'system', 'irreversible'];
-export const ASKS = ['delete', 'send', 'pay', 'install', 'system'];
+export const EFFECTS = ['delete', 'send', 'pay', 'install', 'system', 'screen', 'irreversible'];
+export const ASKS = ['delete', 'send', 'pay', 'install', 'system', 'screen']; // screen: taking the mouse and the keyboard (WitMesh Live)
 export const MODES = ['basic', 'full', 'custom'];
 /** What a permissions object comes to: { mode, osLevel, asks: Set, tools, apps, folders } (an empty list = no limit). */
 export function effective(perms = config.permissions) {
@@ -78,6 +78,8 @@ export function decide(call, perms = config.permissions) {
   if (e.folders.length) for (const p of call.paths || []) if (!e.folders.some((f) => inside(p, f))) return { action: 'deny', reason: 'folder-not-chosen', effects: [...fx] };
   const ask = (reason) => ({ action: 'ask', reason, effects: [...fx] }), allow = { action: 'allow', reason: '', effects: [...fx] };
   if (fx.has('elevate') && e.osLevel !== 'root') return ask('elevate');
+  // working on the screen reaches any open program, so a list of chosen programs or folders cannot hold it: it always asks then
+  if (fx.has('screen') && (e.apps.length || e.folders.length)) return ask('screen');
   if (e.mode === 'full') return fx.has('irreversible') ? ask('irreversible') : allow;
   const hit = [...fx].find((x) => e.asks.has(x));
   if (hit) return ask(hit);

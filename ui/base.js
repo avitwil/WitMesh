@@ -9,6 +9,7 @@ export const me = () => ({ id: V.st?.config.device.id || 'witmesh', name: V.st?.
 
 export async function refresh() {
   V.st = await api('/api/state'); S.lang = V.st.config.lang === 'en' ? 'en' : 'he';
+  S.android = V.st.platform?.os === 'android'; document.documentElement.dataset.os = V.st.platform?.os || '';
   document.documentElement.lang = S.lang; document.documentElement.dir = S.lang === 'en' ? 'ltr' : 'rtl';
   return V.st;
 }
@@ -19,6 +20,15 @@ export async function refresh() {
 export function askAuth(title, { haveCode = false } = {}) {
   const st = V.st, many = st.manyDevices && st.config.security.totp;
   if (many && haveCode) return Promise.resolve({});
+  if (!many && !st.authMethods.password) return new Promise((resolve) => { // a phone: Android asks for the fingerprint (or the screen lock) itself
+    let done = false; const end = (v) => { if (done) return; done = true; resolve(v); close(); };
+    const sheet = h('div', { class: 'sheet', style: { width: 'min(440px,100%)' } },
+      h('div', { class: 'body' }, h('p', { style: { margin: '4px 0 8px', fontSize: '16px', fontWeight: 600 } }, title),
+        h('p', { class: 'muted small' }, T('כדי לשנות הרשאות הטלפון בודק שזה אתה: טביעת אצבע, ואם לא הוגדרה, נעילת המסך.', 'To change permissions the phone checks it is you: your fingerprint, or the screen lock where none is set up.'))),
+      h('div', { class: 'foot' }, h('button', { type: 'button', class: 'btn', onclick: () => end(null) }, T('ביטול', 'Cancel')),
+        h('button', { type: 'button', class: 'btn primary', onclick: () => end({ method: 'biometric' }) }, T('אישור בטביעת אצבע', 'Confirm with fingerprint'))));
+    const close = modal(sheet, { onclose: () => end(null) });
+  });
   return new Promise((resolve) => {
     let field, done = false; const end = (v) => { if (done) return; done = true; resolve(v); close(); };
     const form = h('form', { class: 'sheet', style: { width: 'min(440px,100%)' }, onsubmit: (e) => { e.preventDefault(); end(many ? { code: field.value.trim() } : { method: 'password', password: field.value }); } },

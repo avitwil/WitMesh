@@ -5,10 +5,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
-import { WIN, ROOT, uid } from './store.mjs';
+import { WIN, ROOT, DATA, uid } from './store.mjs';
+import * as android from './android.mjs';
+const AND = android.ANDROID;
 
 const HELPERS = path.join(ROOT, 'core', 'helpers');
-const which = (cmd) => { const r = spawnSync(WIN ? 'where' : 'which', [cmd], { encoding: 'utf8' }); return r.status === 0 ? r.stdout.split(/\r?\n/)[0].trim() : ''; };
+const which = (cmd) => { if (AND) { for (const d of String(process.env.PATH || '/system/bin').split(':')) { try { if (d && fs.statSync(path.join(d, cmd)).isFile()) return path.join(d, cmd); } catch {} } return ''; } const r = spawnSync(WIN ? 'where' : 'which', [cmd], { encoding: 'utf8' }); return r.status === 0 ? r.stdout.split(/\r?\n/)[0].trim() : ''; };
 export { which };
 // PowerShell always gets its script encoded: no quoting rules of cmd or of Node's argument passing can change it.
 const psArgs = (script) => ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from("$ProgressPreference='SilentlyContinue'; " + script, 'utf16le').toString('base64')];
@@ -32,13 +34,18 @@ export function run(cmd, args, { cwd, timeout = 120000, input, signal, env, max 
 }
 
 // ---- the shell ------------------------------------------------------------------------------------------------------
-export const shellName = WIN ? 'PowerShell' : 'sh';
+export const shellName = WIN ? 'PowerShell' : AND ? "the phone's sh (Android's own small shell)" : 'sh';
 const shellArgv = (command) => (WIN
   ? ['powershell.exe', psArgs(`${command}; if ($LASTEXITCODE) { exit $LASTEXITCODE }`)]
-  : [fs.existsSync('/bin/bash') ? '/bin/bash' : '/bin/sh', ['-c', command]]);
+  : AND ? ['/system/bin/sh', ['-c', command]]
+    : [fs.existsSync('/bin/bash') ? '/bin/bash' : '/bin/sh', ['-c', command]]);
 
 export async function shell(command, { cwd, timeout, signal, elevated = false } = {}) {
   if (!elevated || isRoot()) { const [c, a] = shellArgv(command); return run(c, a, { cwd, timeout, signal }); }
+  if (AND) { // only the root edition, on a phone the person rooted: the root manager on the phone decides
+    if (!android.rooted()) return { code: 126, out: android.EDITION === 'root' ? 'Root is not available: the phone is not rooted, or root was not granted to WitMesh.' : 'This edition of WitMesh has no root access.', timedOut: false };
+    return run('su', ['-c', command], { cwd, timeout, signal });
+  }
   if (WIN) { // UAC asks the user; the elevated process writes its output to a file we read back
     const outFile = path.join(os.tmpdir(), `witmesh-${uid(6)}.txt`), inner = `& { ${command} } *> '${outFile}'`;
     const enc = Buffer.from(inner, 'utf16le').toString('base64');
@@ -53,23 +60,29 @@ export async function shell(command, { cwd, timeout, signal, elevated = false } 
 }
 
 // ---- who the user is on this computer --------------------------------------------------------------------------------
-export const isRoot = () => (WIN ? ps('exit [int](-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))').status === 0 : process.getuid() === 0);
+export const isRoot = () => (AND ? false : WIN ? ps('exit [int](-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))').status === 0 : process.getuid() === 0);
 let privCache = null;
 /** { user, isRoot (running elevated now), canAdmin (the user may become administrator on this computer) }. */
 export function privileges(fresh = false) {
   if (privCache && !fresh) return privCache;
+  if (AND) return (privCache = { user: 'phone', isRoot: false, canAdmin: android.EDITION !== 'regular', edition: android.EDITION, canRoot: android.EDITION === 'root' });
   const user = os.userInfo().username; let canAdmin = false; const root = isRoot();
   if (WIN) canAdmin = root || /S-1-5-32-544/.test(spawnSync('whoami', ['/groups'], { encoding: 'utf8', windowsHide: true }).stdout || '');
   else canAdmin = root || /\b(sudo|wheel|admin)\b/.test(spawnSync('id', ['-nG'], { encoding: 'utf8' }).stdout || '') || spawnSync('sudo', ['-n', 'true']).status === 0;
   return (privCache = { user, isRoot: root, canAdmin });
 }
 /** May this user choose that level here? user: always · admin and root: only someone who is an administrator. */
-export const levelAllowed = (level, p = privileges()) => level === 'user' || ((level === 'admin' || level === 'root') && p.canAdmin);
+// On Android the levels are the three editions: user in every edition; admin (the screen service and the phone's own
+// data) in the ADB and root editions; root only in the root edition, on a rooted phone.
+export const levelAllowed = (level, p = privileges()) => level === 'user' || (AND ? (level === 'admin' && p.canAdmin) || (level === 'root' && !!p.canRoot) : (level === 'admin' || level === 'root') && p.canAdmin);
 
 // ---- a computer that belongs to an organisation ------------------------------------------------------------------------
-export function enterprise() {
+let managedSeen = null; // asked of the system once: it does not change while the agent runs, and asking takes a moment
+export function enterprise() { return managedSeen ||= enterpriseNow(); }
+function enterpriseNow() {
   const signs = [];
   if (process.env.WITMESH_FAKE_ENTERPRISE) return { managed: true, signs: ['test'] };
+  if (AND) return { managed: !!android.device().managed, signs: android.device().signs || [] }; // a work profile or a device an organisation owns
   if (WIN) {
     const r = ps(`$c = Get-CimInstance Win32_ComputerSystem; if ($c.PartOfDomain) { "domain:" + $c.Domain }; $d = dsregcmd /status 2>$null | Out-String; if ($d -match 'AzureAdJoined\\s*:\\s*YES') { 'entra' }; if (Get-ChildItem 'HKLM:\\SOFTWARE\\Microsoft\\Enrollments' -ErrorAction SilentlyContinue | Get-ItemProperty | Where-Object { $_.ProviderID -and $_.UPN }) { 'mdm' }`);
     for (const l of (r.stdout || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean)) signs.push(l);
@@ -85,12 +98,14 @@ export function enterprise() {
 // ---- "is the person at the keyboard the computer's user?" ---------------------------------------------------------------
 // The agent cannot answer this for the user: it does not know the password and cannot put a finger on a reader.
 export function authMethods() {
+  if (AND) return { password: false, biometric: true }; // the fingerprint; where none is enrolled Android asks for the screen lock
   if (WIN) return { password: true, biometric: true }; // Windows Hello is tried; where it is not set up the password is asked
   return { password: !!which('python3'), biometric: !!which('fprintd-verify') };
 }
 /** → { ok, why }. method: 'password' (with the password the user typed) or 'biometric'. */
 export async function osAuth({ method = 'password', password = '', reason = 'WitMesh' } = {}) {
   if (process.env.WITMESH_TEST_OSAUTH) return { ok: password === process.env.WITMESH_TEST_OSAUTH, why: 'test' }; // tests only: never set in a real install
+  if (AND) { try { const r = await android.call('auth', { reason }, { timeout: 120000 }); return { ok: !!r.verified, why: r.verified ? '' : r.why || 'refused' }; } catch (e) { return { ok: false, why: e.code === 'none' ? 'not-available' : 'refused' }; } }
   if (method === 'biometric') {
     const r = WIN ? await run('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(HELPERS, 'win_auth.ps1'), '-Mode', 'hello', '-Reason', reason], { timeout: 90000 })
       : which('fprintd-verify') ? await run('fprintd-verify', [], { timeout: 60000 }) : { code: 2 };
@@ -105,6 +120,13 @@ export async function osAuth({ method = 'password', password = '', reason = 'Wit
 // ---- small things ------------------------------------------------------------------------------------------------------
 /** Move to the recycle bin / trash, so a delete can be undone. Throws when the system has no such thing here. */
 export async function trash(file) {
+  if (AND) { // Android has no recycle bin for an app: the agent keeps its own, inside its data, emptied after 30 days
+    const dir = path.join(DATA, 'trash'); fs.mkdirSync(dir, { recursive: true });
+    for (const f of fs.readdirSync(dir)) { try { if (Date.now() - fs.statSync(path.join(dir, f)).mtimeMs > 30 * 86400e3) fs.rmSync(path.join(dir, f), { recursive: true, force: true }); } catch {} }
+    const dest = path.join(dir, Date.now() + '-' + path.basename(file));
+    try { fs.renameSync(file, dest); } catch (e) { if (e.code !== 'EXDEV') throw e; fs.cpSync(file, dest, { recursive: true }); fs.rmSync(file, { recursive: true }); }
+    const now = new Date(); try { fs.utimesSync(dest, now, now); } catch {} return;
+  }
   if (WIN) {
     const isDir = fs.statSync(file).isDirectory(), q = file.replace(/'/g, "''");
     const r = await run('powershell.exe', psArgs(`Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::${isDir ? 'DeleteDirectory' : 'DeleteFile'}('${q}','OnlyErrorDialogs','SendToRecycleBin')`));
@@ -120,8 +142,11 @@ export async function trash(file) {
 }
 /** Open a file, a folder, an address or a program the way a double click would. */
 export function openTarget(target, args = []) {
+  if (AND) return android.call('open', { target, args }).then((r) => ({ ok: true, ...r }), (e) => ({ ok: false, error: e.message }));
   const child = WIN ? spawn('cmd.exe', ['/c', 'start', '""', target, ...args], { detached: true, stdio: 'ignore', windowsHide: true })
-    : args.length || which(target) ? spawn(target, args, { detached: true, stdio: 'ignore' }) : spawn('xdg-open', [target], { detached: true, stdio: 'ignore' });
+    : args.length || which(target) ? spawn(target, args, { detached: true, stdio: 'ignore' })
+      : /^[a-z][a-z0-9+.-]*:|[\\/]|^~/i.test(target) || fs.existsSync(target) ? spawn('xdg-open', [target], { detached: true, stdio: 'ignore' }) : null; // a file, a folder or an address; a bare name that is no program is not handed to the desktop to guess
+  if (!child) return Promise.resolve({ ok: false, error: `there is no program called "${target}" on this computer` });
   return new Promise((resolve) => { child.on('error', (e) => resolve({ ok: false, error: e.message })); child.on('spawn', () => { child.unref(); resolve({ ok: true }); }); });
 }
-export const describe = () => ({ os: WIN ? 'windows' : 'linux', release: os.release(), arch: os.arch(), host: os.hostname(), home: os.homedir(), shell: shellName });
+export const describe = () => ({ os: AND ? 'android' : WIN ? 'windows' : 'linux', ...(AND ? { edition: android.EDITION, model: android.device().model } : {}), release: os.release(), arch: os.arch(), host: os.hostname(), home: os.homedir(), shell: shellName, node: process.versions.node });

@@ -6,11 +6,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { untrusted } from '../engine/untrusted.mjs';
-import { config, WIN } from '../store.mjs';
+import { config, WIN, ROOT } from '../store.mjs';
 import * as plat from '../platform.mjs';
 import * as policy from '../policy.mjs';
 import * as memory from '../memory.mjs';
 import * as browser from './browser.mjs';
+import * as android from '../android.mjs';
 
 const S = (properties, required = []) => ({ type: 'object', properties, required, additionalProperties: false });
 const str = (description) => ({ type: 'string', description });
@@ -67,6 +68,28 @@ export const TOOLS = [
     describe: (a) => ({ programs: /^[a-z]+:\/\//i.test(a.target) || /[\\/]/.test(a.target) ? [] : [path.basename(a.target).toLowerCase().replace(/\.exe$/, '')], paths: /[\\/]/.test(a.target) && !/^[a-z]+:\/\//i.test(a.target) ? [abs(a.target)] : [] }),
     handler: async (a) => { const r = await plat.openTarget(/[\\/]/.test(a.target) && !/^[a-z]+:\/\//i.test(a.target) ? abs(a.target) : a.target, a.args || []); if (!r.ok) throw new Error(r.error); return 'opened ' + a.target; } },
 
+  // ---- the screen the user is looking at (WitMesh Live)
+  { name: 'computer_use', description: "Work on the user's own screen, in any program that is open there: click, type, press keys, scroll, drag, draw. Give ONE task in plain words, with everything needed to finish it (what to open, what to write, where). A helper reads the screen and carries the task out step by step while the user watches; it returns one sentence saying how it ended. Use it for anything that needs the mouse or the keyboard in a program's window (fill a form in an open program, press a button, draw, move a window). Do NOT drive windows with shell commands (xdotool, PowerShell SendKeys). For files, commands and web pages your other tools are faster.",
+    schema: S({ task: str('what to do on the screen, as a full instruction') }, ['task']),
+    describe: (a) => ({ effects: ['screen'], summary: String(a.task || '').slice(0, 300) }),
+    handler: async (a, ctx) => untrusted('the screen-control helper', await (await import('../live.mjs')).run(a.task, { signal: ctx.signal, localOnly: !!ctx.localOnly })) },
+
+  // ---- the phone (Android only; the app around the agent does these, see android.mjs)
+  { name: 'apps_list', android: true, description: 'List the apps installed on this phone: name and package. Use it to find what app_open should be given.', schema: S({ query: str('part of a name, to narrow the list') }), describe: () => ({}),
+    handler: async (a) => { const r = await android.call('apps', { query: a.query || '' }); return (r.apps || []).map((x) => `${x.label}\t${x.package}`).join('\n') || 'no app matches'; } },
+  { name: 'notify', android: true, description: 'Show the user a notification on this phone (a title and a short text), for example when a scheduled task has something to say.', schema: S({ title: str('title'), text: str('the message') }, ['text']), describe: () => ({}),
+    handler: async (a) => { await android.call('notify', { title: a.title || 'WitMesh', text: a.text }); return 'shown'; } },
+  { name: 'screen_read', android: 'control', description: "Read what is on the phone's screen right now, in any app: the texts and the controls, as text. Use it before acting on the screen and after each action.", schema: S({}), describe: () => ({}),
+    handler: async (a, ctx) => untrusted("the phone's screen", cut((await android.call('screen', { action: 'read_screen' }, { signal: ctx.signal })).text || '(nothing readable)', 20000)) },
+  { name: 'screen_act', android: 'control', description: "Act on the phone's screen, in any app, the way a finger would. action: tap_text (text: what is written on the control), tap (x, y), type (text; into the focused field), swipe (x, y, x2, y2), scroll (direction: up|down|left|right), key (key: back|home|recents|enter|notifications), open_app (text: app name or package). Read the screen first, act, then read again.",
+    schema: S({ action: { type: 'string', enum: ['tap_text', 'tap', 'type', 'swipe', 'scroll', 'key', 'open_app'] }, text: str('for tap_text, type, open_app'), x: { type: 'number' }, y: { type: 'number' }, x2: { type: 'number' }, y2: { type: 'number' }, direction: str('for scroll'), key: str('for key') }, ['action']),
+    describe: (a) => ({ effects: ['screen', ...(a.action === 'tap_text' ? browser.labelEffects(a.text) : [])], summary: [a.action, a.text || a.key || a.direction || (a.x != null ? `${a.x},${a.y}` : '')].filter(Boolean).join(' ').slice(0, 200) }),
+    handler: async (a, ctx) => { const r = await android.call('screen', a, { signal: ctx.signal, timeout: 40000 }); return r.text ? untrusted("the phone's screen", cut(r.text, 20000)) : 'done'; } },
+  { name: 'phone', android: 'control', description: "The phone's own data and actions. action: sms_list (query?, limit?), sms_send (to, text), call_log (limit?), call (to), contacts (query?), notifications (the notifications of other apps that are showing now), calendar (days?: how many days ahead), location. Each one works only when the user switched it on in the app and gave Android's permission.",
+    schema: S({ action: { type: 'string', enum: ['sms_list', 'sms_send', 'call_log', 'call', 'contacts', 'notifications', 'calendar', 'location'] }, to: str('a phone number'), text: str('message text'), query: str('filter'), limit: { type: 'number' }, days: { type: 'number' } }, ['action']),
+    describe: (a) => ({ effects: a.action === 'sms_send' || a.action === 'call' ? ['send', 'irreversible'] : [], summary: a.action === 'sms_send' ? `send an SMS to ${a.to}: ${String(a.text || '').slice(0, 200)}` : a.action === 'call' ? `call ${a.to}` : a.action }),
+    handler: async (a, ctx) => untrusted("the phone's " + a.action.replace('_', ' '), cut(JSON.stringify((await android.call('phone', a, { signal: ctx.signal, timeout: 40000 })).result ?? null, null, 1), 30000)) },
+
   // ---- browser
   { name: 'browser_open', description: "Open an address in the agent's own browser window and read the page: its text and a numbered list of things that can be clicked or typed into.", schema: S({ url: str('address') }, ['url']),
     describe: () => ({}), handler: async (a) => page(await browser.open(/^[a-z]+:/i.test(a.url) ? a.url : 'https://' + a.url)) },
@@ -111,8 +134,22 @@ export const TOOLS = [
   { name: 'device_ask', description: "Ask the agent on another of the user's devices to do something there and report back (it works with that device's own model and permissions).", schema: S({ device: str('device name'), request: str('what to do there') }, ['device', 'request']),
     describe: () => ({ effects: [], leavesDevice: true }),
     handler: async (a, ctx) => untrusted('device ' + a.device, await (await import('../mesh.mjs')).askDevice(a.device, a.request, ctx)) },
+
+  // ---- the team of bots on the user's WitBox server (when this device is linked to one)
+  { name: 'bots_list', description: "List the bots on the user's WitBox server: the team this agent belongs to. Each has its own computer, skills and permissions.", schema: S({}), describe: () => ({}),
+    handler: async () => { const l = await (await import('../witbox.mjs')).bots(); return l.length ? untrusted('the WitBox server', l.map((b) => `${b.name} (id ${b.id}${b.main ? ', the main bot' : ''}${b.kind === 'witmesh' ? ', a WitMesh agent on another device' + (b.online ? '' : ', offline') : ''}${b.busy ? ', busy now' : ''})${b.title ? ' — ' + b.title : ''}${b.description ? ': ' + String(b.description).slice(0, 300) : ''}`).join('\n')) : 'there are no other bots on the WitBox server'; } },
+  { name: 'bot_ask', description: "Send a message to a bot on the user's WitBox server and get its reply: consult it, or hand it work it is better placed to do (it works on its own computer, under its own permissions). Say everything it needs in the message; it does not see this conversation.", schema: S({ bot: str('the bot: its name or id from bots_list'), message: str('what to ask or what to do, written in full') }, ['bot', 'message']),
+    describe: (a) => ({ effects: [], leavesDevice: true, summary: `${a.bot}: ${String(a.message).slice(0, 200)}` }),
+    handler: async (a, ctx) => { const r = await (await import('../witbox.mjs')).askBot(a.bot, a.message, ctx); return untrusted('the bot ' + r.bot, r.text || '(the bot answered with no text)'); } },
 ];
 export const toolByName = (n) => TOOLS.find((t) => t.name === n);
 export const toolDefs = (names) => TOOLS.filter((t) => !names || names.includes(t.name)).map(({ name, description, schema }) => ({ name, description, schema }));
 /** The tools a device offers now: a server-kind device has no tool that asks others. */
-export const available = () => TOOLS.filter((t) => !(config.device.kind === 'server' && ['device_ask', 'devices_list'].includes(t.name))).map((t) => t.name);
+let liveHere = null; // whether this computer has the screen-control tool, looked up once
+// On Android: the phone tools exist only there, and the ones that act on the screen or read the phone's own data only in
+// the ADB and root editions (where the app has the service for it).
+const phoneOk = (t) => (t.android ? android.ANDROID && (t.android !== 'control' || (android.EDITION !== 'regular' && policy.effective().osLevel !== 'user')) : true);
+/** The tools that exist on this kind of device at all (for the settings screen). */
+export const onThisDevice = () => TOOLS.filter((t) => (t.android ? android.ANDROID && (t.android !== 'control' || android.EDITION !== 'regular') : !(android.ANDROID && t.name === 'computer_use')));
+export const available = () => TOOLS.filter((t) => phoneOk(t) && !(config.device.kind === 'server' && ['device_ask', 'devices_list', 'bot_ask', 'bots_list'].includes(t.name)) && !(!config.witbox.linked && ['bot_ask', 'bots_list'].includes(t.name)) && !(t.name === 'computer_use' && (android.ANDROID || !(liveHere ??= screenTool())))).map((t) => t.name);
+function screenTool() { const exe = process.platform === 'win32' ? 'witmesh-live.exe' : 'witmesh-live', has = (f) => { try { return fs.statSync(f).isFile(); } catch { return false; } }; return (has(process.env.WITMESH_LIVE || '') || has(path.join(ROOT, 'live', exe)) || has(path.join(ROOT, 'live', 'core', 'target', 'release', exe))) && (process.platform === 'win32' || (process.platform === 'linux' && !!process.env.DISPLAY)); }

@@ -8,6 +8,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { DATA, WIN } from '../store.mjs';
+import * as android from '../android.mjs';
 import { which } from '../platform.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -62,11 +63,15 @@ async function start() {
     goto: async (url) => { await ch.send('browsingContext.navigate', { context: await ctx(), url, wait: 'complete' }); },
     eval: async (expression) => { const r = await ch.send('script.evaluate', { expression, target: { context: await ctx() }, awaitPromise: true, resultOwnership: 'none' }); if (r.type === 'exception') throw new Error(r.exceptionDetails?.text || 'script error'); return r.result?.value; } };
 }
+// On Android the agent's browser is a web view of its own inside the app (no other program can be driven there): the
+// same two operations, done by the app.
+const phone = { kind: 'android', goto: async (url) => { await android.call('web', { op: 'open', url }, { timeout: 60000 }); }, eval: async (expression) => (await android.call('web', { op: 'eval', expression }, { timeout: 30000 })).value };
 async function live() {
+  if (android.ANDROID) return phone;
   if (session && session.ch.alive() && session.proc.exitCode == null) return session;
   session = null; return (session = await start());
 }
-export function close() { const s = session; session = null; if (!s) return; s.ch.close(); try { WIN ? s.proc.kill() : process.kill(-s.proc.pid, 'SIGTERM'); } catch { try { s.proc.kill(); } catch {} } }
+export function close() { if (android.ANDROID) { android.call('web', { op: 'close' }).catch(() => {}); return; } const s = session; session = null; if (!s) return; s.ch.close(); try { WIN ? s.proc.kill() : process.kill(-s.proc.pid, 'SIGTERM'); } catch { try { s.proc.kill(); } catch {} } }
 process.on('exit', close);
 
 // ---- what the agent does in a page: every answer is a JSON string made inside the page ----------------------------------

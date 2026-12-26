@@ -20,7 +20,7 @@ export async function authorizeChange(auth = {}, summary = '', { peerOk = true }
   const wrong = (m, code) => { if (++tries.n >= 5) { tries.n = 0; tries.until = Date.now() + 5 * 60000; } return fail(403, m, { code }); };
   const many = trustedPeers().length > 0;
   if (many && config.security.totpConfirmed) { if (!totp.verify(mesh.totpSecret(), auth.code)) throw wrong('the authenticator code is not right', 'code'); }
-  else { const r = await plat.osAuth({ method: auth.method === 'biometric' ? 'biometric' : 'password', password: auth.password, reason: 'WitMesh: ' + summary }); if (!r.ok) throw wrong(r.why === 'not-available' ? 'this way of checking is not available on this computer' : 'the computer did not accept the password', 'os'); }
+  else { const r = await plat.osAuth({ method: auth.method === 'biometric' ? 'biometric' : 'password', password: auth.password, reason: 'WitMesh: ' + summary }); if (!r.ok) throw wrong(r.why === 'not-available' ? 'this way of checking is not available on this computer' : auth.method === 'biometric' ? 'the fingerprint was not approved' : 'the computer did not accept the password', 'os'); }
   tries.n = 0;
   if (many && peerOk) { const r = await mesh.peerApproval('permissions', summary); if (!r.ok) throw fail(403, r.by ? `declined on ${r.by}` : 'no other device approved', { code: 'peer' }); return { by: r.by }; }
   return {};
@@ -33,7 +33,7 @@ export function cleanPermissions(p, priv = plat.privileges(true)) {
   const cur = config.permissions, c = p.custom || cur.custom || {};
   const osLevel = c.osLevel || 'user';
   if (!['user', 'admin', 'root'].includes(osLevel)) throw fail(400, 'unknown level');
-  if (p.mode === 'custom' && !plat.levelAllowed(osLevel, priv)) throw fail(403, 'this user does not have that level on this computer', { code: 'level' });
+  if (p.mode === 'custom' && !plat.levelAllowed(osLevel, priv)) throw fail(403, 'this user does not have that level on this device', { code: 'level' });
   const ask = Object.fromEntries(policy.ASKS.map((k) => [k, c.ask?.[k] !== false]));
   return { mode: p.mode, fullLevel: plat.levelAllowed('admin', priv) ? 'admin' : 'user',
     custom: { osLevel: plat.levelAllowed(osLevel, priv) ? osLevel : 'user', ask, tools: list(c.tools, 100).filter((t) => TOOLS.some((x) => x.name === t)), apps: list(c.apps, 200, (a) => String(a).trim().toLowerCase()), folders: list(c.folders, 100) } };

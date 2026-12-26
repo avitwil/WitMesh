@@ -50,7 +50,9 @@ function alive(addr) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Returns the address of the running agent's interface, starting the agent when there is none.
-async function ensureAgent() {
+let startingAgent = null;
+function ensureAgent() { return startingAgent ||= startAgent().finally(() => { startingAgent = null; }); }
+async function startAgent() {
   let addr = readUrl();
   if (addr && await alive(addr)) return addr;
   try { fs.unlinkSync(urlFile); } catch {}
@@ -72,8 +74,20 @@ async function ensureAgent() {
 
 // The agent stopped while the program is open: bring it back once, and say so if that does not work.
 let recovering = false;
+// WitMesh's own windows while the agent works on the screen: what was showing is put aside and brought back after.
+let aside = null, asideT = null;
+function stepAside(yes) {
+  if (yes && !aside) {
+    aside = { win: !!win && win.isVisible() && !win.isMinimized(), mini: !!mini && mini.isVisible(), ava: !!ava && ava.isVisible() };
+    closeMenu(); if (aside.mini) mini.hide(); if (aside.ava) ava.hide(); if (aside.win) win.minimize();
+    clearTimeout(asideT); asideT = setTimeout(() => stepAside(false), 11 * 60000); // a "done" that never comes must not keep them away
+  } else if (!yes && aside) {
+    const was = aside; aside = null; clearTimeout(asideT);
+    if (was.ava && ava && !ava.isDestroyed()) ava.showInactive(); if (was.mini && mini && !mini.isDestroyed()) mini.showInactive(); if (was.win && win && !win.isDestroyed()) win.showInactive();
+  }
+}
 async function agentLost() {
-  if (recovering) return; recovering = true;
+  if (recovering) return; recovering = true; stepAside(false);
   try { await sleep(1500); const addr = await ensureAgent(); origin = new URL(addr).origin; base = addr; if (win) win.loadURL(addr); for (const w of [ava, mini]) if (w) w.loadURL(viewUrl(w === ava ? 'avatar' : 'mini')); }
   catch (e) { dialog.showErrorBox('WitMesh', String(e.message || e)); }
   recovering = false;
@@ -125,7 +139,7 @@ function beside(w, h, gap = 10) {
 function closeMenu() { if (menu) { const m = menu; menu = null; try { m.close(); } catch {} } }
 function openMenu() {
   if (!ava) return; if (menu) return closeMenu();
-  const w = 196, h = 70, b = ava.getBounds(), a = screen.getDisplayMatching(b).workArea;
+  const w = 290, h = 112, b = ava.getBounds(), a = screen.getDisplayMatching(b).workArea;
   let y = b.y - h - 6; if (y < a.y) y = b.y + b.height + 6;
   const at = clamp(b.x + b.width / 2 - w / 2, y, w, h);
   menu = new BrowserWindow({ ...at, width: w, height: h, frame: false, transparent: true, resizable: false, skipTaskbar: true, alwaysOnTop: true, hasShadow: false, show: false, backgroundColor: '#00000000', webPreferences: web() });
@@ -151,7 +165,9 @@ function wire() {
   on('avatar-drag', (start) => {
     clearInterval(dragT); if (!ava) return;
     if (!start) { const b = ava.getBounds(); prefs.x = b.x; prefs.y = b.y; savePrefs(); return; }
-    closeMenu(); const c = screen.getCursorScreenPoint(), b = ava.getBounds(), dx = c.x - b.x, dy = c.y - b.y;
+    closeMenu(); const c = screen.getCursorScreenPoint(), b = ava.getBounds();
+    // where in the avatar it was pressed (sent by the window), so it does not jump by the first movement
+    const dx = Number.isFinite(start?.x) ? Math.max(0, Math.min(AV, start.x)) : c.x - b.x, dy = Number.isFinite(start?.y) ? Math.max(0, Math.min(AV, start.y)) : c.y - b.y;
     dragT = setInterval(() => { if (!ava) return clearInterval(dragT); const p = screen.getCursorScreenPoint(); ava.setBounds({ ...clamp(p.x - dx, p.y - dy, AV, AV), width: AV, height: AV }); }, 16);
   });
   on('avatar-menu', (d) => { talking = !!d?.voice; openMenu(); });
@@ -159,6 +175,10 @@ function wire() {
   on('mini-close', () => mini?.close());
   on('open-main', () => { mini?.close(); show(); });
   on('voice-state', (s) => { talking = s !== 'off'; });
+  // The agent works on the screen (WitMesh Live): WitMesh's own windows step aside, so the program it works in is the
+  // one in front and nothing of ours is under the pointer; they come back, without taking the keyboard, when it is done.
+  on('live', (yes) => stepAside(!!yes));
+
   on('set-avatar', (v) => { prefs.avatar = !!v; savePrefs(); if (prefs.avatar) showAvatar(); else hideAvatar(); });
   ipcMain.handle('prefs', (e) => (fromOurs(e) ? { avatar: !!prefs.avatar } : null));
 }

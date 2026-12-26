@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_label">WitMesh: פעולה על המסך</string>
+    <string name="a11y_summary">מאפשר לסוכן שלך לקרוא את המסך ולפעול באפליקציות אחרות</string>
+    <string name="a11y_description">כשהשירות פועל, הסוכן של WitMesh שבטלפון הזה יכול לקרוא את מה שמוצג על המסך וללחוץ, להקליד ולגלול באפליקציות אחרות, רק כשביקשת ממנו ולפי ההרשאות שקבעת. שום דבר לא נשלח מהטלפון מלבד מה שהסוכן צריך כדי לבצע את הבקשה מול ספק המודל שבחרת.</string>
+    <string name="listener_label">WitMesh: התראות</string>
+</resources>

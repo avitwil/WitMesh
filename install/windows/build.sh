@@ -23,7 +23,16 @@ echo "$ELECTRON_SHA256  $zip" | sha256sum -c - >/dev/null || { echo "the Electro
 # speech.sh; the model is the one WitBox uses (whisper large-v3-turbo, q5_0), given by WITMESH_SPEECH_MODEL.
 model="${WITMESH_SPEECH_MODEL:-$HOME/claude_agent/data/models/ggml-large-v3-turbo-q5_0.bin}"
 [ -f "$model" ] || { echo "the speech model is missing: set WITMESH_SPEECH_MODEL to a whisper ggml model" >&2; exit 1; }
-[ -f "$root/vendor/whisper/win/whisper-cli.exe" ] || sh "$here/speech.sh"
+[ -f "$root/vendor/whisper/win/whisper-server.exe" ] || sh "$here/speech.sh"
+# WitMesh Live (live/core): the tool that lets the agent work on the screen. Built for Windows with cargo; it needs
+# WebView2Loader.dll beside it (from the webview2-com-sys crate, as in WitBox's live/build.sh).
+live="$root/live/core/target/x86_64-pc-windows-gnu/release/witmesh-live.exe"
+[ -f "$live" ] || sh "$root/live/build.sh"
+# The agent's voice (core/tts.mjs): WitBox's voices Jonathan and Shira with their Python, prepared by voice.sh.
+[ -f "$root/vendor/tts/win/py/python.exe" ] || sh "$here/voice.sh"
+[ -f "$root/vendor/tts/bundle/onnx/vocoder.onnx" ] || { echo "the voice bundle is missing: vendor/tts/bundle (see docs/VOICE.md)" >&2; exit 1; }
+loader="$(ls -d "${CARGO_HOME:-$HOME/.cargo}"/registry/src/*/webview2-com-sys-*/x64/WebView2Loader.dll | tail -1)"
+[ -f "$loader" ] || { echo "WebView2Loader.dll was not found in the cargo registry" >&2; exit 1; }
 
 rm -rf "$work"; mkdir -p "$stage" "$work/wine"
 unzip -q "$zip" -d "$stage"
@@ -44,7 +53,10 @@ app="$stage/resources/app"; mkdir -p "$app/net/bin"
 cp -r "$root/app" "$root/bin" "$root/core" "$root/ui" "$app/"
 cp "$root/package.json" "$app/"
 cp "$root/net/bin/witmesh-net-windows-amd64.exe" "$app/net/bin/"
-mkdir -p "$app/speech"; cp "$root/vendor/whisper/win/whisper-cli.exe" "$model" "$app/speech/"
+mkdir -p "$app/speech" "$app/live"
+cp "$root/vendor/whisper/win/whisper-server.exe" "$root/vendor/whisper/win/whisper-cli.exe" "$model" "$app/speech/"
+cp "$live" "$loader" "$app/live/"; x86_64-w64-mingw32-strip "$app/live/witmesh-live.exe"
+mkdir -p "$app/tts"; cp -r "$root/vendor/tts/win/py" "$root/vendor/tts/bundle" "$app/tts/"
 cp "$here/witmesh.ico" "$stage/"
 printf '@echo off\r\nset ELECTRON_RUN_AS_NODE=1\r\n"%%~dp0WitMesh.exe" "%%~dp0resources\\app\\bin\\witmesh.mjs" %%*\r\n' > "$stage/witmesh.cmd"
 

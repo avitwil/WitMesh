@@ -1,0 +1,71 @@
+// WitMesh for Android. One code base, three editions (see ../README.md):
+//   regular  installs like any app; works inside its own space, files, apps, browser, voice
+//   adb      installed with adb; adds acting on the screen of other apps and the phone's own data
+//   root     for a phone its owner rooted; adds running commands as root
+// No library dependencies: everything is the Android framework, so the build needs nothing from the network.
+plugins { id 'com.android.application' }
+
+def keystoreProps = null
+def keystorePropsFile = rootProject.file('keystore.properties')
+if (keystorePropsFile.exists()) { keystoreProps = new Properties(); keystorePropsFile.withInputStream { keystoreProps.load(it) } }
+def coreVersion = (new groovy.json.JsonSlurper().parse(rootProject.file('../package.json'))).version
+
+android {
+    namespace 'net.witmesh.app'
+    compileSdk 35
+    buildToolsVersion '35.0.0'
+
+    defaultConfig {
+        applicationId 'net.witmesh.app'
+        minSdk 26
+        targetSdk 34
+        versionCode 2
+        versionName coreVersion
+        ndk { abiFilters(*((project.findProperty('witmeshAbis') ?: 'arm64-v8a').toString().split(','))) }
+    }
+    // programs (the agent's Node and the Tailscale component) are started from the app's library folder, so they must
+    // be unpacked there at install
+    packaging { jniLibs { useLegacyPackaging true } }
+
+    flavorDimensions 'edition'
+    productFlavors {
+        regular { dimension 'edition'; buildConfigField 'String', 'EDITION', '"regular"'; buildConfigField 'boolean', 'CONTROL', 'false' }
+        adb { dimension 'edition'; buildConfigField 'String', 'EDITION', '"adb"'; buildConfigField 'boolean', 'CONTROL', 'true'; versionNameSuffix '-adb' }
+        root { dimension 'edition'; buildConfigField 'String', 'EDITION', '"root"'; buildConfigField 'boolean', 'CONTROL', 'true'; versionNameSuffix '-root' }
+    }
+    sourceSets {
+        main { assets.srcDirs += layout.buildDirectory.dir('core-assets') }
+        adb { java.srcDirs += 'src/control/java'; res.srcDirs += 'src/control/res'; manifest.srcFile 'src/control/AndroidManifest.xml' }
+        root { java.srcDirs += 'src/control/java'; res.srcDirs += 'src/control/res'; manifest.srcFile 'src/control/AndroidManifest.xml' }
+    }
+    signingConfigs {
+        // Release signing is read from <android>/keystore.properties (never in git). Without it the debug key is used.
+        if (keystoreProps != null) {
+            release {
+                storeFile rootProject.file(keystoreProps['storeFile']); storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']; keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig keystoreProps != null ? signingConfigs.release : signingConfigs.debug }
+        debug { signingConfig signingConfigs.debug }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    buildFeatures { buildConfig true }
+    lint { abortOnError false; checkReleaseBuilds false }
+}
+
+// The agent itself (the same core/ and ui/ as on Windows and Linux) travels inside the app as one archive.
+tasks.register('coreZip', Zip) {
+    archiveFileName = 'witmesh-core.zip'
+    destinationDirectory = layout.buildDirectory.dir('core-assets')
+    from(rootProject.file('..')) {
+        include 'core/**', 'ui/**', 'bin/witmesh.mjs', 'package.json'
+        exclude 'core/helpers/**', '**/*.map'
+    }
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+tasks.configureEach { t -> if (t.name.startsWith('merge') && t.name.endsWith('Assets')) t.dependsOn 'coreZip' }
+tasks.configureEach { t -> if (t.name.startsWith('lint') || t.name.contains('Lint')) t.dependsOn 'coreZip' }

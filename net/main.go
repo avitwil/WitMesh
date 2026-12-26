@@ -12,6 +12,7 @@
 package main
 
 import (
+	"crypto/tls"
 	"context"
 	"crypto/subtle"
 	"encoding/json"
@@ -97,6 +98,7 @@ func main() {
 	backend := flag.String("backend", "", "the agent's mesh door, e.g. http://127.0.0.1:7718")
 	port := flag.String("port", "8765", "port on the tailnet")
 	controlURL := flag.String("control-url", os.Getenv("WITMESH_NET_CONTROL_URL"), "alternative control server (Headscale, tests)")
+	netFile := flag.String("network-file", "", "Android: a file in which the app keeps the device's network interfaces")
 	flag.Parse()
 	secret := os.Getenv("WITMESH_NET_SECRET")
 	if *dir == "" || *ctl == "" || *backend == "" || len(secret) < 16 {
@@ -119,11 +121,14 @@ func main() {
 		log.Fatal(err)
 	}
 	os.Chmod(*dir, 0o700)
+	var node *tsnet.Server
+	watchNetwork(*netFile, func() *tsnet.Server { return node })
 	ts := &tsnet.Server{Dir: filepath.Clean(*dir), Hostname: *hostname, ControlURL: *controlURL, AuthKey: os.Getenv("WITMESH_NET_AUTHKEY"), UserLogf: log.Printf, Logf: func(string, ...any) {}}
 	if err := ts.Start(); err != nil {
 		log.Fatal(err)
 	}
 	defer ts.Close()
+	node = ts
 	lc, err := ts.LocalClient()
 	if err != nil {
 		log.Fatal(err)
@@ -265,6 +270,72 @@ func control(ts *tsnet.Server, lc *local.Client, secret, port string) http.Handl
 			},
 			ErrorHandler: func(w http.ResponseWriter, _ *http.Request, err error) {
 				writeJSON(w, http.StatusBadGateway, map[string]string{"error": "the other device did not answer"})
+			}}
+		rp.ServeHTTP(w, r)
+	})
+	// /serve/<http|https>/<host[:port]>/<path> — a request to a server of the same owner on the tailnet (the user's WitBox
+	// server, by the name or the address it has there), and to nowhere else. The name is not looked up anywhere: it must
+	// be the tailnet name or address of one of the owner's own nodes, and the connection goes to that node's address.
+	mux.HandleFunc("/serve/", func(w http.ResponseWriter, r *http.Request) {
+		parts := strings.SplitN(strings.TrimPrefix(r.URL.Path, "/serve/"), "/", 3)
+		if len(parts) < 2 || (parts[0] != "http" && parts[0] != "https") {
+			http.Error(w, "bad address", http.StatusBadRequest)
+			return
+		}
+		scheme, hostport, path := parts[0], parts[1], ""
+		if len(parts) == 3 {
+			path = parts[2]
+		}
+		host, hport := hostport, ""
+		if h, p, err := net.SplitHostPort(hostport); err == nil {
+			host, hport = h, p
+		}
+		if hport == "" {
+			hport = map[string]string{"http": "80", "https": "443"}[scheme]
+		}
+		want := strings.ToLower(strings.TrimSuffix(host, "."))
+		var ip netip.Addr
+		if st, err := lc.Status(r.Context()); err == nil {
+			for _, p := range st.Peer {
+				if !sameOwner(st, p) || len(p.TailscaleIPs) == 0 {
+					continue
+				}
+				match := strings.ToLower(strings.TrimSuffix(p.DNSName, ".")) == want
+				for _, pip := range p.TailscaleIPs {
+					if pip.String() == want {
+						match = true
+					}
+				}
+				if match {
+					ip = p.TailscaleIPs[0]
+					for _, pip := range p.TailscaleIPs {
+						if pip.Is4() {
+							ip = pip
+						}
+					}
+				}
+			}
+		}
+		if !ip.IsValid() {
+			w.Header().Set("X-Wm-Refused", "1")
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "not a device of this account"})
+			return
+		}
+		to := net.JoinHostPort(ip.String(), hport)
+		str := &http.Transport{DialContext: func(ctx context.Context, network, _ string) (net.Conn, error) { return ts.Dial(ctx, "tcp", to) },
+			TLSClientConfig: &tls.Config{ServerName: host}, ResponseHeaderTimeout: 0, IdleConnTimeout: 30 * time.Second, DisableKeepAlives: true}
+		target := &url.URL{Scheme: scheme, Host: hostport}
+		rp := &httputil.ReverseProxy{Transport: str, FlushInterval: -1,
+			Rewrite: func(pr *httputil.ProxyRequest) {
+				pr.SetURL(target)
+				pr.Out.URL.Path, pr.Out.URL.RawPath = "/"+path, ""
+				pr.Out.URL.RawQuery = r.URL.RawQuery
+				pr.Out.Host = target.Host
+				stripOurs(pr.Out.Header)
+			},
+			ErrorHandler: func(w http.ResponseWriter, _ *http.Request, err error) {
+				w.Header().Set("X-Wm-Refused", "1")
+				writeJSON(w, http.StatusBadGateway, map[string]string{"error": "the server did not answer"})
 			}}
 		rp.ServeHTTP(w, r)
 	})

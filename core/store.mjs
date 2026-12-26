@@ -9,7 +9,7 @@ import { EventEmitter } from 'node:events';
 import { fileURLToPath } from 'node:url';
 
 export const WIN = process.platform === 'win32';
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 export const DATA = path.resolve(process.env.WITMESH_HOME || (WIN
   ? path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'WitMesh')
   : path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share'), 'witmesh')));
@@ -45,9 +45,9 @@ const DEFAULTS = () => ({
   version: 1,
   setupDone: false,
   lang: 'he',
-  device: { id: 'd_' + uid(8), name: os.hostname(), role: 'personal', kind: 'desktop', os: WIN ? 'windows' : 'linux', createdAt: Date.now() },
+  device: { id: 'd_' + uid(8), name: process.env.WITMESH_DEVICE_NAME || os.hostname(), role: 'personal', kind: 'desktop', os: process.platform === 'android' || process.env.WITMESH_ANDROID_BRIDGE ? 'android' : WIN ? 'windows' : 'linux', createdAt: Date.now() },
   // mode: basic | full | custom (policy.mjs). Only in "custom" is each permission chosen on its own.
-  permissions: { mode: 'basic', fullLevel: 'user', custom: { osLevel: 'user', ask: { delete: true, send: true, pay: true, install: true, system: true }, tools: [], apps: [], folders: [] }, changedAt: 0 },
+  permissions: { mode: 'basic', fullLevel: 'user', custom: { osLevel: 'user', ask: { delete: true, send: true, pay: true, install: true, system: true, screen: true }, tools: [], apps: [], folders: [] }, changedAt: 0 },
   // what other devices of the same owner may ask of this one
   inbound: { memory: true, tasks: 'ask' /* ask | allow | deny */ },
   // the model accounts connected ON THIS DEVICE (providers.mjs): [{ id, provider, name, baseUrl, apiMode, local, keySealed, models, on }]
@@ -60,7 +60,7 @@ const DEFAULTS = () => ({
   security: { totpSealed: null, totpConfirmed: false, revoked: [] },
   peers: {},      // deviceId -> { name, role, kind, os, node, addr, trusted, firstSeen, lastSeen }
   mesh: { enabled: false },
-  voice: { speak: true },
+  voice: { speak: true, name: '', rate: 1 },
   ui: { port: 7717 },
 });
 export let config = DEFAULTS();
@@ -96,7 +96,7 @@ export function save() { writeAtomic(fileOf('config.json'), JSON.stringify(confi
 export function publicConfig() {
   const { security, accounts, witbox, ...rest } = config;
   return { ...rest,
-    accounts: accounts.map((a) => ({ id: a.id, kind: a.provider, name: a.name || '', baseUrl: a.baseUrl, local: !!a.local, hasKey: !!a.keySealed, models: a.models || [], on: a.on || [] })),
+    accounts: accounts.map((a) => ({ id: a.id, kind: a.provider, name: a.name || '', baseUrl: a.baseUrl, local: !!a.local, hasKey: !!a.keySealed, models: a.models || [], on: a.on || [], apiMode: a.apiMode || '', ...(a.cli ? { cli: a.cli, info: a.info || {}, plan: a.plan || null } : {}), ...(a.oauthSealed ? { signin: true, email: a.email || '', needsSignIn: !!a.needsSignIn } : {}), tier: a.tier || {} })),
     witbox: { linked: !!witbox.linked, serverId: witbox.serverId, name: witbox.name, url: witbox.url, linkedAt: witbox.linkedAt, viaSocket: !!witbox.socket },
     security: { totp: !!security.totpSealed && security.totpConfirmed, revoked: security.revoked } };
 }

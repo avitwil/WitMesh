@@ -18,3 +18,27 @@ witmesh-selftest.txt
 # installer build inputs and intermediates
 vendor/
 *.syso
+live/core/target/
+
+# Android: build output and the signing key
+android/keystore.properties
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.jks
+*.keystore
+
+# Android: Node for the app (android/node/build.sh puts it here from the pinned nodejs-mobile release) and the
+# network component built for Android (net/build.sh)
+android/app/src/main/jniLibs/
+android/node/dist/
+
+# site: the local preview of the product page
+site/preview/
+
+# design proposals: the rendered pictures (the HTML beside them is the source)
+design/proposals/*.png
+design/round2/*.png
+design/round2/parts/
+site/video/out/work/

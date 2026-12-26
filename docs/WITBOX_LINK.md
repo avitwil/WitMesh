@@ -1,6 +1,6 @@
 # WitMesh ↔ WitBox: the device side of "link v1"
 
-The contract itself is WitBox's: `docs/MESH_LINK.md` in the WitBox repository (branch `mesh-link`). This file says how
+The contract itself is WitBox's: `docs/MESH_LINK.md` in the WitBox repository (branch `duet-mesh`). This file says how
 WitMesh implements its side, in `core/witbox.mjs`, `core/control.mjs` and `core/mesh.mjs`.
 
 1. **Finding a server.** `${XDG_CONFIG_HOME:-~/.config}/witbox/server.json` (`product: "witbox"`, `proto: 1`), then
@@ -26,5 +26,8 @@ WitMesh implements its side, in `core/witbox.mjs`, `core/control.mjs` and `core/
    - `revoked`, `unlinked`, or `401 not-linked / revoked`: the key is dropped and the link is closed here too.
 5. **Leaving.** `POST /mesh/v1/link/leave` from Settings › WitBox.
 
-Not built in this round: reaching a WitBox on another computer through WitMesh's own built-in Tailscale component (the
-computer has to be on the tailnet itself), and it was not tried between two real computers.
+**A server on another computer.** When WitMesh's built-in Tailscale component is running, the calls to the server go
+out through it (`core/witbox.mjs` → the component's `/serve` route in `net/main.go`), and only to a device of the same
+Tailscale account. The device itself does not need the Tailscale app; this is how a phone links to a WitBox server.
+Without the built-in component the computer has to be on the tailnet itself. This path is covered by
+`tests/e2e/android.mjs` (an emulator, a private test tailnet); it was not yet tried between two real machines.

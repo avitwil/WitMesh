@@ -85,7 +85,7 @@ const sessions = () => { try { return JSON.parse(fs.readFileSync(sessFile(), 'ut
 const remember = (conv, v) => { const s = sessions(); if (v) s[conv] = v; else delete s[conv]; fs.writeFileSync(sessFile(), JSON.stringify(s), { mode: 0o600 }); };
 
 // What was said before, for a session that does not have it (a new session, or turns that ran on another provider).
-function earlier(messages) {
+export function earlier(messages) {
   const lines = [];
   for (const m of messages) for (const p of m.content || []) {
     if (m.role === 'user' && p.text) lines.push('User: ' + p.text);
@@ -163,6 +163,38 @@ export async function run({ conv, prompt, system, tools, model, signal, onTool, 
     srv.close(); srv.closeAllConnections?.();
     for (const f of [cfg, sys]) try { fs.unlinkSync(f); } catch {}
   }
+}
+
+/**
+ * A turn of text only: no tools of any kind, nothing of WitMesh attached. `session` (a UUID) keeps the conversation
+ * inside Claude Code, so a later call with resume: true goes on from it. Used by the screen-control tool's model.
+ */
+export async function text({ system, prompt, model, session, resume = false, signal }) {
+  const bin = find(); if (!bin) throw problem('missing');
+  const d = dir(), sys = path.join(d, 'sys-' + crypto.randomBytes(6).toString('hex') + '.txt'), cfg = path.join(d, 'none.json');
+  fs.writeFileSync(sys, system, { mode: 0o600 }); fs.writeFileSync(cfg, '{"mcpServers":{}}', { mode: 0o600 });
+  try {
+    return await new Promise((done, bad) => {
+      const args = ['-p', '--output-format', 'json', '--tools', '', '--mcp-config', cfg, '--strict-mcp-config', '--system-prompt-file', sys, ...(resume ? ['--resume', session] : ['--session-id', session]), ...(model && model !== 'default' ? ['--model', model] : [])];
+      let c; try { c = start(bin, args, { cwd: d, stdio: ['pipe', 'pipe', 'pipe'] }); } catch (e) { return bad(problem('missing', e.message)); }
+      let out = '', err = '', ended = false;
+      const stop = () => { try { if (WIN && c.pid) spawn('taskkill', ['/pid', String(c.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' }).on('error', () => {}); else c.kill(); } catch {} };
+      signal?.addEventListener('abort', stop, { once: true });
+      c.stdout.on('data', (x) => { out += x; }); c.stderr.on('data', (x) => { if (err.length < 4000) err += x; });
+      c.on('error', (e) => { if (!ended) { ended = true; bad(problem('missing', e.message)); } });
+      c.on('close', (code) => {
+        if (ended) return; ended = true; signal?.removeEventListener('abort', stop);
+        if (signal?.aborted) return bad(Object.assign(new Error('stopped'), { name: 'AbortError' }));
+        let r = null; try { r = JSON.parse(out.trim().split('\n').pop()); } catch {}
+        if (r && !r.is_error && typeof r.result === 'string') return done(r.result);
+        const words = String(r?.result || '') + '\n' + err;
+        if (/not logged in|\/login|please log in|authentication_error|oauth|unauthorized/i.test(words)) return bad(problem('signin'));
+        if (/usage limit|rate limit|limit reached|quota/i.test(words)) return bad(problem('limit', String(r?.result || '').slice(0, 300)));
+        bad(problem('failed', (String(r?.result || '') || err || `exit ${code}`).trim().slice(0, 300)));
+      });
+      c.stdin.on('error', () => {}); c.stdin.end(prompt);
+    });
+  } finally { try { fs.unlinkSync(sys); } catch {} }
 }
 
 function turn({ bin, cfg, sys, model, session, input, signal, onDelta, onText, cwd }) {

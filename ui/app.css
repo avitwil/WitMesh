@@ -58,3 +58,23 @@ html.bare,html.bare body{background:transparent!important;overflow:hidden}
 html.mini .app{border:1px solid var(--line2);border-radius:18px;overflow:hidden;height:100vh}
 html.mini .head.wm{min-height:46px;-webkit-app-region:drag} html.mini .head.wm button{-webkit-app-region:no-drag}
 html.mini .msgs{padding:12px 10px 6px} html.mini .composer{padding:4px 8px 8px}
+/* the voice follows the microphone: the orb and the avatar's ring swell with what is heard */
+.vbar{--lvl:0} .vbar .orb.listen{animation:none;transform:scale(calc(1 + var(--lvl)*.32));box-shadow:0 0 calc(18px + var(--lvl)*46px) #4cc38a88;background:radial-gradient(circle at 35% 30%,#9be7c2,#4cc38a 55%,#1f6b49);transition:transform .08s linear,box-shadow .08s linear}
+.ava{--lvl:0} .ava.listen .ring{animation:none;transform:scale(calc(1 + var(--lvl)*.14));box-shadow:0 0 calc(var(--lvl)*22px) #4cc38a99;transition:transform .08s linear}
+.app.voiceon .msgs{padding-top:70px} /* the voice bar does not cover the conversation */
+
+/* QA round */
+.tool .lbl{flex:none;max-width:none} .tool .what{min-width:0;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext} /* the detail keeps its own direction and is cut at its end */
+.err.soft{color:var(--tx2)}
+.amenu .vb,.vbar .vb{color:#f2f2f3} /* these buttons are dark in both themes */
+html.mini,html.mini body{background:transparent!important}
+.perm-save{position:sticky;bottom:0;background:var(--bg);padding:12px 0;margin:16px 0 0!important;border-top:1px solid var(--line);z-index:2}
+/* models and accounts: usage limits of a subscription, an install command, a warning box */
+.quota{display:grid;grid-template-columns:minmax(70px,auto) 1fr auto;gap:10px;align-items:center;padding:3px 0}
+.qbar{height:6px;border-radius:99px;background:var(--line);overflow:hidden} .qbar i{display:block;height:100%;border-radius:99px;background:var(--co-tx)} .qbar i.hot{background:var(--warn-tx)}
+code.cmd{display:block;padding:9px 11px;border-radius:10px;background:var(--p1);border:1px solid var(--line2);font-size:12.5px;white-space:nowrap;overflow-x:auto;text-align:left}
+.warnbox{margin:8px 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--warn-tx)} .warnbox .small{color:inherit}
+.btn.ghost{background:transparent}
+
+/* "Continue with ChatGPT": OpenAI's button is black with a white label, in every theme */
+.btn.siwc{background:#000;color:#fff;border:1px solid #3a3a3a;font-weight:600;padding:10px 18px;border-radius:999px} .btn.siwc:hover{background:#111} .btn.siwc:disabled{opacity:.6}

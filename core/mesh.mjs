@@ -35,7 +35,7 @@ export const setServerLink = (l) => { serverLink = l; };
 const SERVER = { id: 'witbox', name: 'WitBox', server: true };
 export const setTransport = (t) => { transport = t; };
 export const sidecarSecret = crypto.randomBytes(24).toString('hex');
-const binary = () => path.join(ROOT, 'net', 'bin', `witmesh-net-${WIN ? 'windows' : 'linux'}-${process.arch === 'arm64' ? 'arm64' : 'amd64'}${WIN ? '.exe' : ''}`);
+const binary = () => process.env.WITMESH_NET_BIN || path.join(ROOT, 'net', 'bin', `witmesh-net-${WIN ? 'windows' : 'linux'}-${process.arch === 'arm64' ? 'arm64' : 'amd64'}${WIN ? '.exe' : ''}`);
 
 function realTransport(ctl) {
   const call = async (p, opt = {}) => { const r = await fetch(`http://127.0.0.1:${ctl}${p}`, { ...opt, headers: { 'x-wm-secret': sidecarSecret, 'content-type': 'application/json', ...opt.headers }, signal: AbortSignal.timeout(opt.timeout || 20000) }); let json = null; try { json = await r.json(); } catch {} return { status: r.status, json }; };
@@ -53,14 +53,17 @@ export async function start(backendPort) {
   if (!fs.existsSync(bin)) { emit('mesh', { error: 'the network component is missing: ' + bin }); return; }
   const ctl = await new Promise((res) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); });
   const dir = path.join(DATA, 'net'); fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-  sidecar = spawn(bin, ['--dir', dir, '--hostname', 'witmesh-' + config.device.name.toLowerCase().replace(/[^a-z0-9-]/g, '-').slice(0, 40), '--ctl', `127.0.0.1:${ctl}`, '--backend', `http://127.0.0.1:${backendPort}`, '--port', String(PORT)],
+  sidecar = spawn(bin, ['--dir', dir, '--hostname', 'witmesh-' + config.device.name.toLowerCase().replace(/[^a-z0-9-]/g, '-').slice(0, 40), '--ctl', `127.0.0.1:${ctl}`, '--backend', `http://127.0.0.1:${backendPort}`, '--port', String(PORT), ...(process.env.WITMESH_NET_NETWORK_FILE ? ['--network-file', process.env.WITMESH_NET_NETWORK_FILE] : [])],
     { env: { ...process.env, WITMESH_NET_SECRET: sidecarSecret }, stdio: ['pipe', 'ignore', 'pipe'], windowsHide: true }); // it leaves when our end of its stdin closes
   sidecar.stderr.on('data', (d) => { if (process.env.WITMESH_DEBUG) process.stderr.write('[net] ' + d); });
-  sidecar.on('exit', (code) => { sidecar = null; transport = null; emit('mesh', { stopped: code }); });
-  transport = realTransport(ctl);
+  sidecar.on('exit', (code) => { sidecar = null; transport = null; ctlPort = 0; emit('mesh', { stopped: code }); });
+  transport = realTransport(ctl); ctlPort = ctl;
   process.on('exit', () => { try { sidecar?.kill(); } catch {} });
 }
-export function stop() { try { sidecar?.kill(); } catch {} sidecar = null; transport = null; }
+export function stop() { try { sidecar?.kill(); } catch {} sidecar = null; transport = null; ctlPort = 0; }
+let ctlPort = 0;
+/** Where a request to a server of the same owner on the tailnet goes when the built-in node is up: through it (witbox.mjs). */
+export const tailnetDoor = () => (sidecar && ctlPort ? { port: ctlPort, secret: sidecarSecret } : null);
 export async function enable(on, backendPort) { config.mesh.enabled = !!on; save(); if (on) await start(backendPort); else stop(); }
 
 export async function status() {
