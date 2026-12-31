@@ -63,10 +63,17 @@ export function words(text) {
   }
   return out;
 }
+// An item's words are worked out once and kept for as long as the item says the same thing.
+const wordsKept = new WeakMap();
+function wordsOf(i) {
+  const src = i.key.replace(/\./g, ' ') + ' ' + i.text + ' ' + i.topics.join(' '), c = wordsKept.get(i);
+  if (c && c.src === src) return c.ws;
+  const ws = words(src); wordsKept.set(i, { src, ws }); return ws;
+}
 export function search(q, { scope, limit = 8, items = all() } = {}) {
   const qs = words(q); if (!qs.size) return [];
   return items.filter((i) => !scope || i.scope === scope).map((i) => {
-    const ws = words(i.key.replace(/\./g, ' ') + ' ' + i.text + ' ' + i.topics.join(' ')); let s = 0;
+    const ws = wordsOf(i); let s = 0;
     for (const w of qs) if (ws.has(w)) s += 1; else for (const x of ws) if (x.length > 3 && w.length > 3 && (x.startsWith(w) || w.startsWith(x))) { s += 0.5; break; }
     return { i, s: s / Math.sqrt(qs.size) };
   }).filter((x) => x.s > 0).sort((a, b) => b.s - a.s || b.i.at - a.i.at).slice(0, limit).map((x) => x.i);

@@ -148,6 +148,14 @@ async function sendMsg(text, source = 'chat') {
   renderMsgs(); toBottom();
 }
 const WB = 'peer_witbox'; // the one conversation with the WitBox server: the same one as the bot's chat there
+// Streamed text is drawn at most once per frame: a model sends many small pieces, and drawing the whole answer again
+// for each one made a long answer slower the longer it got.
+let livePending = false;
+function drawLive() {
+  if (livePending) return; livePending = true;
+  const draw = () => { livePending = false; if (!liveEl || !V.live) return; const stick = atBottom(); liveEl.firstChild.replaceChildren(mdEl(V.live)); if (stick) toBottom(); };
+  if (document.hidden) setTimeout(draw, 120); else requestAnimationFrame(draw);
+}
 function onChat(conv, ev) {
   if (ev.kind === 'reload') { if (conv === V.conv) guard(async () => { await loadConv(); renderMsgs(); toBottom(); })(); return; } // it changed from outside (said in WitBox, or emptied there)
   // a message written in WitBox: shown here at once when no other conversation is open; otherwise the user is told where it is
@@ -157,7 +165,7 @@ function onChat(conv, ev) {
     return;
   }
   if (conv !== V.conv) { if (!V.conv && sent != null && ev.kind === 'user' && ev.text === sent) setConv(conv); else if (conv === convNow()) V.conv = conv; else return; }
-  if (ev.kind === 'delta') { if (voice?.active) voice.feed(ev.text); V.live += ev.text; V.status = 'writing'; if (liveEl) { const stick = atBottom(); liveEl.firstChild.replaceChildren(mdEl(V.live)); if (stick) toBottom(); if (statusEl && !statusEl.textContent.includes(T('כותב', 'Writing'))) renderStatus(); return; } }
+  if (ev.kind === 'delta') { if (voice?.active) voice.feed(ev.text); V.live += ev.text; V.status = 'writing'; if (liveEl) { drawLive(); if (statusEl && !statusEl.textContent.includes(T('כותב', 'Writing'))) renderStatus(); return; } }
   else if (ev.kind === 'status') { V.status = ev.text; return renderStatus(); }
   else if (ev.kind === 'model') { V.model = ev.text; return renderStatus(); }
   else if (ev.kind === 'assistant') { V.live = ''; V.answered = true; V.items.push(ev); if (voice?.active) voice.endFeed(ev.text); }

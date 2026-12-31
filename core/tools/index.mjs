@@ -47,10 +47,19 @@ export const TOOLS = [
     handler: (a) => { const f = abs(a.path), t = fs.readFileSync(f, 'utf8'), n = t.split(a.old).length - 1; if (n !== 1) throw new Error(n ? `the old text appears ${n} times; give more of it` : 'the old text is not in the file'); fs.copyFileSync(f, f + '.wm-backup'); fs.writeFileSync(f, t.replace(a.old, () => a.new)); return `edited ${f}; the previous content is in ${f}.wm-backup`; } },
   { name: 'file_search', description: 'Find files by name (part of the name) and/or by text inside them, under a folder.', schema: S({ path: str('folder to search under'), name: str('part of the file name'), text: str('text inside the file') }, ['path']),
     describe: (a) => ({ paths: [abs(a.path)] }),
-    handler: (a) => { const out = [], nm = (a.name || '').toLowerCase(); let seen = 0;
-      for (const e of walk(abs(a.path))) { if (++seen > 40000 || out.length >= 200) break; if (nm && !path.basename(e.f).toLowerCase().includes(nm)) continue;
-        if (!a.text) { out.push(e.f); continue; } if (e.dir) continue;
-        try { if (fs.statSync(e.f).size > 2e6) continue; const ls = fs.readFileSync(e.f, 'utf8').split('\n'); ls.forEach((l, i) => { if (out.length < 200 && l.includes(a.text)) out.push(`${e.f}:${i + 1}: ${l.trim().slice(0, 200)}`); }); } catch {} }
+    // A search can go over tens of thousands of files. It reads them without holding the agent up (the window, the
+    // other devices and a voice conversation go on meanwhile), stops when the turn is stopped, and looks at the bytes
+    // before it makes text of a file: one that does not hold the words, or is not text, costs no more than its read.
+    handler: async (a, ctx) => { const out = [], nm = (a.name || '').toLowerCase(), needle = a.text ? Buffer.from(String(a.text)) : null; let seen = 0, last = Date.now(), batch = [];
+      const lines = async (f) => { try { if ((await fs.promises.stat(f)).size > 2e6) return []; const buf = await fs.promises.readFile(f); if (!buf.includes(needle) || buf.subarray(0, 8000).includes(0)) return [];
+        const hit = []; buf.toString('utf8').split('\n').forEach((l, i) => { if (hit.length < 200 && l.includes(a.text)) hit.push(`${f}:${i + 1}: ${l.trim().slice(0, 200)}`); }); return hit; } catch { return []; } };
+      const flush = async () => { const fs_ = batch; batch = []; for (const hit of await Promise.all(fs_.map(lines))) for (const l of hit) if (out.length < 200) out.push(l); }; // several files at a time, the results in the order of the walk
+      for (const e of walk(abs(a.path))) { if (++seen > 40000 || out.length >= 200) break;
+        if (Date.now() - last > 12) { await new Promise((r) => setImmediate(r)); last = Date.now(); if (ctx?.signal?.aborted) throw new Error('stopped'); }
+        if (nm && !path.basename(e.f).toLowerCase().includes(nm)) continue;
+        if (!needle) { out.push(e.f); continue; } if (e.dir) continue;
+        batch.push(e.f); if (batch.length >= 16) await flush(); }
+      if (out.length < 200) await flush();
       return out.length ? untrusted('search results', out.join('\n')) : 'nothing found'; } },
   { name: 'file_move', description: 'Move or rename a file or folder. Refuses to overwrite.', schema: S({ from: str('current path'), to: str('new path') }, ['from', 'to']),
     describe: (a) => ({ paths: [abs(a.from), abs(a.to)] }),
