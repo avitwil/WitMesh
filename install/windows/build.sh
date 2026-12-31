@@ -7,8 +7,8 @@
 # PATH). The Electron runtime is fetched once from its official GitHub releases into vendor/ and is used only when its
 # SHA-256 is the one pinned here.
 set -eu
-ELECTRON_VERSION=45.8.2
-ELECTRON_SHA256=995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3
+ELECTRON_VERSION=45.8.3
+ELECTRON_SHA256=ecd177071a451c969516cc945187ea1c9dcd5c95804c852081e8d36a994c7600
 here="$(cd "$(dirname "$0")" && pwd)"; root="$(cd "$here/../.." && pwd)"
 version="$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$root/package.json")"
 zip="$root/vendor/electron/electron-v$ELECTRON_VERSION-win32-x64.zip"; work="$root/dist/.work-windows"; stage="$work/stage"; out="$root/dist/WitMesh-Setup-$version.exe"

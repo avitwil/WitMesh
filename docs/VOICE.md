@@ -23,7 +23,7 @@ The folder (`tts/` in an installed WitMesh, `vendor/tts/` in the source tree):
     bundle/onnx/        duration_predictor_style, text_encoder, vector_estimator.int8, vocoder, stats, uncond, tts.json, vocab.json
     bundle/frontend/    renikud/model.onnx (Hebrew pronunciation), polyg2p_data/en.* (English)
     bundle/voices/      jonathan.json, shira.json
-    py/                 Python 3.12 (Windows: install/windows/voice.sh; packages at WitBox's versions)
+    py/                 Python 3.14 (Windows: install/windows/voice.sh; packages at the versions in voice.pins)
 
 The bundle is WitBox's (BlueV3-onnx at the revision its install.sh names) with one change, to keep the installer
 small: the Hebrew pronunciation model is stored with 8-bit weights (1.23 GB → 318 MB), made with

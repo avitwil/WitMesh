@@ -2,6 +2,14 @@
 
 Every version, newest first. [עברית](CHANGELOG.he.md)
 
+## 0.2.1 — not yet released
+
+**Security updates of what the Windows wizard brings**
+
+- **Electron 45.8.3** (was 45.8.2): the program's window.
+- **Python 3.14.11 for the voices on Windows** (was 3.12.10, which no longer gets ready-made security fixes for Windows). The voice packages are the same ones at the same versions, built for the new Python; the build now checks each of them against a recorded SHA-256.
+- Nothing changes on Android or Linux.
+
 ## 0.2.0 — December 2026
 
 **Android, every provider, and the ChatGPT plan sign-in**

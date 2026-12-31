@@ -1,6 +1,6 @@
 {
   "name": "witmesh",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "productName": "WitMesh",
   "description": "WitMesh: an AI agent that is installed on the computer itself and works on it. No server, no virtual machine.",
   "type": "module",

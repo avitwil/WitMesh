@@ -9,7 +9,7 @@ import { EventEmitter } from 'node:events';
 import { fileURLToPath } from 'node:url';
 
 export const WIN = process.platform === 'win32';
-export const VERSION = '0.2.0';
+export const VERSION = '0.2.1';
 export const DATA = path.resolve(process.env.WITMESH_HOME || (WIN
   ? path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'WitMesh')
   : path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share'), 'witmesh')));
