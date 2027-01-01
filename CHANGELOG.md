@@ -4,11 +4,16 @@ Every version, newest first. [עברית](CHANGELOG.he.md)
 
 ## 0.2.1 — not yet released
 
-**Security updates of what the Windows wizard brings**
+**Security updates of what the Windows wizard brings, and a faster window**
 
 - **Electron 45.8.3** (was 45.8.2): the program's window.
 - **Python 3.14.11 for the voices on Windows** (was 3.12.10, which no longer gets ready-made security fixes for Windows). The voice packages are the same ones at the same versions, built for the new Python; the build now checks each of them against a recorded SHA-256.
-- Nothing changes on Android or Linux.
+- Nothing in these two updates changes on Android or Linux.
+- **A long answer is written smoothly:** the window draws the text as it arrives at most once per frame, instead of redrawing the whole answer for every piece. A long answer no longer freezes the window while it is written.
+- **Long conversations and many of them:** a conversation is read from disk once and then only what was added; the conversation list reads only the start of each file.
+- **Text search in files** no longer holds the agent while it runs, stops when the turn is stopped, and skips binary files.
+- **Memory search** is faster with a large memory.
+- A malformed request to the local door gets a clear error (400) instead of an internal one.
 
 ## 0.2.0 — December 2026
 
