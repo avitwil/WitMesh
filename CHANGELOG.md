@@ -2,7 +2,9 @@
 
 Every version, newest first. [עברית](CHANGELOG.he.md)
 
-## 0.2.1 — not yet released
+## 0.2.1 — January 2027
+
+Windows only. The Android app stays at 0.2.0 (beta); its files are on the [0.2.0 release](https://github.com/avitwil/WitMesh/releases/tag/v0.2.0).
 
 **Security updates of what the Windows wizard brings, and a faster window**
 

@@ -11,9 +11,11 @@ OUT = os.path.join(HERE, 'preview')
 WITBOX_SITE = os.environ.get('WITBOX_SITE', os.path.expanduser('~/claude_agent/site'))
 VERSION = json.load(open(os.path.join(HERE, '..', 'package.json')))['version']
 REPO = 'https://github.com/avitwil/WitMesh'
-REL = REPO + '/releases/latest/download/'
+ANDROID_VERSION = '0.2.0'   # the Android app is released separately; its files stay on their own release
+REL = f'{REPO}/releases/download/v{VERSION}/'          # pinned to the version, so a later release cannot break a link
+AREL = f'{REPO}/releases/download/v{ANDROID_VERSION}/'
 WIN = f'WitMesh-Setup-{VERSION}.exe'
-APK, APK_ADB, APK_ROOT = f'WitMesh-{VERSION}.apk', f'WitMesh-adb-{VERSION}.apk', f'WitMesh-root-{VERSION}.apk'
+APK, APK_ADB, APK_ROOT = f'WitMesh-{ANDROID_VERSION}.apk', f'WitMesh-adb-{ANDROID_VERSION}.apk', f'WitMesh-root-{ANDROID_VERSION}.apk'
 
 IC = {
  'pc': '<path d="M3 5h18v11H3zM8 20h8M12 16v4"/>', 'phone': '<path d="M7 3h10v18H7zM11 18h2"/>',
@@ -58,7 +60,7 @@ def build(lang):
 <div class="kicker">WitMesh</div><h1 style="font-size:clamp(34px,5.4vw,58px);font-weight:900">{t('סוכן AI על המכשיר שלכם', 'An AI agent on your own device')}</h1>
 {t('מתקינים את WitMesh על המחשב או על הטלפון, והוא עובד עליו ישירות: עם הקבצים, התוכנות והדפדפן שכבר יש שם. בלי שרת ובלי מחשב וירטואלי. כשיש לכם יותר ממכשיר אחד, הסוכנים מדברים ביניהם רק דרך רשת ה-Tailscale שלכם.',
    'Install WitMesh on a computer or a phone and it works right there: with the files, the programs and the browser that are already on it. No server and no virtual machine. With more than one device, the agents talk to each other only over your own Tailscale network.', 'p class="lead"')}
-<div class="dlrow reveal"><a class="btn sm primary" href="{REL}{WIN}">{ic('win')}Windows</a><a class="btn sm primary" href="{REL}{APK}">{ic('android')}Android <span class="tag" style="margin-inline-start:4px">{t('בטא','beta')}</span></a><a class="btn sm" href="#os-linux">{ic('linux')}Linux</a>
+<div class="dlrow reveal"><a class="btn sm primary" href="{REL}{WIN}">{ic('win')}Windows</a><a class="btn sm primary" href="{AREL}{APK}">{ic('android')}Android <span class="tag" style="margin-inline-start:4px">{t('בטא','beta')}</span></a><a class="btn sm" href="#os-linux">{ic('linux')}Linux</a>
 <span class="dlver">{t(f'גרסה {VERSION} · Windows 10 ומעלה · Android 8 ומעלה (בטא) · Linux', f'Version {VERSION} · Windows 10 and later · Android 8 and later (beta) · Linux')}</span></div>
 </div></section>'''
     film = f'''<section style="padding:26px 0 0"><div class="wrap"><div class="frame reveal" style="max-width:980px;margin:0 auto"><video controls playsinline preload="none" poster="{img('witmesh.jpg')}" style="display:block;width:100%"><source src="{img('witmesh.mp4')}" type="video/mp4"></video></div></div></section>''' if os.path.exists(os.path.join(HERE, 'video', 'out', f'witmesh-{lang}.mp4')) else ''
@@ -111,13 +113,13 @@ def build(lang):
 <h3 class="reveal" style="margin-top:20px;font-size:22px">{t('שלוש מהדורות', 'Three editions')}</h3>
 <div class="tablewrap reveal"><table>
 {row(('מהדורה', 'Edition'), ('למי', 'For whom'), ('מה היא מוסיפה', 'What it adds'), ('קובץ', 'File'), head=True)}
-{row(('רגילה', 'Regular'), ('לכל טלפון', 'Any phone'), ('הסוכן עובד בתוך מה שאנדרואיד מרשה לאפליקציה רגילה', 'The agent works inside what Android allows a regular app'), (f'<a href="{REL}{APK}">{APK}</a>', f'<a href="{REL}{APK}">{APK}</a>'))}
-{row(('ADB', 'ADB'), ('למי שמתקין מהמחשב עם adb', 'For those who install from a computer with adb'), ('פעולה על המסך בתוך אפליקציות אחרות, ונתוני הטלפון (SMS, שיחות, אנשי קשר, יומן, מיקום): כל אחד מהם רק אחרי שהדלקתם אותו', 'Acting on the screen inside other apps, and the phone\'s data (SMS, calls, contacts, calendar, location): each one only after you switched it on'), (f'<a href="{REL}{APK_ADB}">{APK_ADB}</a>', f'<a href="{REL}{APK_ADB}">{APK_ADB}</a>'))}
-{row(('Root', 'Root'), ('לטלפון שבעליו פתח בו root', 'For a phone whose owner rooted it'), ('כל מה שבמהדורת ADB, ובנוסף פקודות ברמת root, אחרי אישור', 'Everything in the ADB edition, plus commands at root level, after approval'), (f'<a href="{REL}{APK_ROOT}">{APK_ROOT}</a>', f'<a href="{REL}{APK_ROOT}">{APK_ROOT}</a>'))}
+{row(('רגילה', 'Regular'), ('לכל טלפון', 'Any phone'), ('הסוכן עובד בתוך מה שאנדרואיד מרשה לאפליקציה רגילה', 'The agent works inside what Android allows a regular app'), (f'<a href="{AREL}{APK}">{APK}</a>', f'<a href="{AREL}{APK}">{APK}</a>'))}
+{row(('ADB', 'ADB'), ('למי שמתקין מהמחשב עם adb', 'For those who install from a computer with adb'), ('פעולה על המסך בתוך אפליקציות אחרות, ונתוני הטלפון (SMS, שיחות, אנשי קשר, יומן, מיקום): כל אחד מהם רק אחרי שהדלקתם אותו', 'Acting on the screen inside other apps, and the phone\'s data (SMS, calls, contacts, calendar, location): each one only after you switched it on'), (f'<a href="{AREL}{APK_ADB}">{APK_ADB}</a>', f'<a href="{AREL}{APK_ADB}">{APK_ADB}</a>'))}
+{row(('Root', 'Root'), ('לטלפון שבעליו פתח בו root', 'For a phone whose owner rooted it'), ('כל מה שבמהדורת ADB, ובנוסף פקודות ברמת root, אחרי אישור', 'Everything in the ADB edition, plus commands at root level, after approval'), (f'<a href="{AREL}{APK_ROOT}">{APK_ROOT}</a>', f'<a href="{AREL}{APK_ROOT}">{APK_ROOT}</a>'))}
 </table></div>
 {t(f'הורדה ישירה בלבד, מ<a href="{REPO}/releases/latest">דף הגרסאות</a>. לטלפונים עם מעבד ARM של 64 ביט, Android 8 ומעלה.', f'Direct download only, from the <a href="{REPO}/releases/latest">releases page</a>. For phones with a 64-bit ARM processor, Android 8 and later.', 'p class="fine"')}
 <div class="steps">
-{step('מורידים ומתקינים', 'Download and install', f'פותחים את <a href="{REL}{APK}">{APK}</a> בטלפון ומאשרים התקנה ממקור זה. את מהדורות ADB ו-Root מתקינים מהמחשב: <code>adb install {APK_ADB}</code>.', f'Open <a href="{REL}{APK}">{APK}</a> on the phone and allow installing from this source. The ADB and Root editions are installed from a computer: <code>adb install {APK_ADB}</code>.')}
+{step('מורידים ומתקינים', 'Download and install', f'פותחים את <a href="{AREL}{APK}">{APK}</a> בטלפון ומאשרים התקנה ממקור זה. את מהדורות ADB ו-Root מתקינים מהמחשב: <code>adb install {APK_ADB}</code>.', f'Open <a href="{AREL}{APK}">{APK}</a> on the phone and allow installing from this source. The ADB and Root editions are installed from a computer: <code>adb install {APK_ADB}</code>.')}
 {step('מחברים חשבון', 'Connect an account', 'בטלפון: התחברות לתוכנית ChatGPT בדף של OpenAI, מפתח API, או מודל מקומי ברשת שלכם. Claude בטלפון מתחבר במפתח API.', 'On a phone: sign-in to your ChatGPT plan on OpenAI\'s page, an API key, or a local model on your network. Claude on a phone connects with an API key.')}
 {step('מדליקים מה שרוצים', 'Switch on what you want', 'בהגדרות › הטלפון הזה מדליקים גישה לקבצים, מיקרופון ועבודה ברקע. במהדורות ADB ו-Root גם את שירות המסך ואת נתוני הטלפון.', 'In Settings › This phone you switch on file access, the microphone and background work. In the ADB and Root editions also the screen service and the phone\'s data.')}
 </div>

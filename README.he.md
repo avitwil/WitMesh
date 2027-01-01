@@ -14,7 +14,7 @@
   <a href="README.md">English</a>
 </p>
 
-גרסה 0.2.0 · רישיון MIT · אנדרואיד: בטא
+גרסה 0.2.1 (Windows, לינוקס) · אנדרואיד: 0.2.0, בטא · רישיון MIT
 
 ## מה זה WitMesh?
 
@@ -45,7 +45,7 @@ WitBox הוא המוצר השני במשפחה: צוות בוטים על שרת 
 
 > **אשף ההתקנה ל-Windows אינו חתום דיגיטלית.** כשמריצים אותו, Windows מציג חלון כחול "Windows protected your PC" (של Microsoft Defender SmartScreen) שבו כתוב שהמפרסם לא ידוע: לוחצים "More info" ("מידע נוסף") ואז "Run anyway" ("הפעל בכל זאת"). גם הדפדפן עשוי להזהיר שהקובץ לא מוּרד לעיתים קרובות. כדי לוודא שהקובץ הוא זה ששוחרר, משווים את ה-SHA-256 שלו לקובץ `SHA256SUMS` בדף הגרסה.
 
-הורדות: [דף הגרסאות](https://github.com/avitwil/WitMesh/releases/latest).
+הורדות: ל-Windows מ[הגרסה האחרונה](https://github.com/avitwil/WitMesh/releases/latest); אפליקציית האנדרואיד (0.2.0, בטא) מ[גרסה 0.2.0](https://github.com/avitwil/WitMesh/releases/tag/v0.2.0).
 
 ## מה הסוכן עושה
 

@@ -12,7 +12,7 @@
   <a href="README.he.md">עברית</a>
 </p>
 
-Version 0.2.0 · MIT licence · Android: beta
+Version 0.2.1 (Windows, Linux) · Android: 0.2.0, beta · MIT licence
 
 ## What is WitMesh?
 
@@ -45,7 +45,7 @@ Details: [docs/INSTALL.md](docs/INSTALL.md).
 
 > **The Windows wizard is not digitally signed.** When you run it, Windows shows a blue "Windows protected your PC" window (Microsoft Defender SmartScreen) that names an unknown publisher: press "More info" and then "Run anyway". A browser may also warn that the file is not commonly downloaded. To be sure the file is the released one, compare its SHA-256 with `SHA256SUMS` on the release page.
 
-Downloads: the [releases page](https://github.com/avitwil/WitMesh/releases/latest).
+Downloads: Windows from the [latest release](https://github.com/avitwil/WitMesh/releases/latest); the Android app (0.2.0, beta) from the [0.2.0 release](https://github.com/avitwil/WitMesh/releases/tag/v0.2.0).
 
 ## What the agent does
 
