@@ -24,9 +24,21 @@ export const isRunning = (conv) => running.has(conv);
 export function stop(conv) { const c = running.get(conv); if (c) c.abort(); return !!c; }
 
 // ---- the transcript: one JSON line per message ---------------------------------------------------------------------------
+// The loop reads the transcript at every step, so the parsed lines of the conversations in use are kept: a read costs
+// one stat while the file is as it was last seen (its size and time), and only what was added is parsed when it grew.
+const parse = (raw) => raw.split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+const seen = new Map(), KEEP = 6; // conv -> { size, mtime, list }, the most recently used last
 export function history(conv) {
-  let raw = ''; try { raw = fs.readFileSync(convFile(conv), 'utf8'); } catch { return []; }
-  return raw.split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+  const f = convFile(conv); let st; try { st = fs.statSync(f); } catch { seen.delete(conv); return []; }
+  let c = seen.get(conv);
+  if (c && c.size === st.size && c.mtime === st.mtimeMs) { seen.delete(conv); seen.set(conv, c); return c.list.slice(); }
+  if (c && st.size > c.size && c.whole) { // lines were added at the end: read only those
+    let fd; try { fd = fs.openSync(f, 'r'); const buf = Buffer.alloc(st.size - c.size); fs.readSync(fd, buf, 0, buf.length, c.size);
+      const more = buf.toString('utf8'); c = { size: st.size, mtime: st.mtimeMs, whole: more.endsWith('\n'), list: c.list.concat(parse(more)) }; } catch { c = null; } finally { if (fd != null) try { fs.closeSync(fd); } catch {} }
+  } else c = null;
+  if (!c) { let raw = ''; try { raw = fs.readFileSync(f, 'utf8'); } catch { return []; } c = { size: Buffer.byteLength(raw), mtime: st.mtimeMs, whole: raw.endsWith('\n') || !raw, list: parse(raw) }; if (c.size !== st.size) return c.list; } // it changed while it was read: not kept
+  seen.delete(conv); seen.set(conv, c); if (seen.size > KEEP) seen.delete(seen.keys().next().value);
+  return c.list.slice();
 }
 // Every line has its own id (mid). `origin` says a line did not start on this device: 'witbox' = it is part of the
 // conversation with the WitBox server (a task from there, or a message that was said there).
@@ -38,10 +50,22 @@ export function add(conv, m) { append(conv, m); emit('conversations'); }
 export const reload = (conv) => emit('chat', { conv, ev: { kind: 'reload' } });
 export function conversations() {
   let names = []; try { names = fs.readdirSync(path.join(DATA, 'conversations')); } catch {}
-  return names.filter((n) => n.endsWith('.jsonl')).map((n) => { const id = n.slice(0, -6), st = fs.statSync(path.join(DATA, 'conversations', n)); const first = history(id).find((m) => m.role === 'user');
-    return { id, at: st.mtimeMs, title: (first?.content?.find((p) => p.type === 'text')?.text || id).slice(0, 60) }; }).sort((a, b) => b.at - a.at);
+  const live = new Set(), list = names.filter((n) => n.endsWith('.jsonl')).flatMap((n) => { const id = n.slice(0, -6); let st; try { st = fs.statSync(path.join(DATA, 'conversations', n)); } catch { return []; } // deleted meanwhile
+    live.add(id); return [{ id, at: st.mtimeMs, title: titleOf(id, path.join(DATA, 'conversations', n)) }]; }).sort((a, b) => b.at - a.at);
+  for (const id of titles.keys()) if (!live.has(id)) titles.delete(id);
+  return list;
 }
-export function forgetConversation(conv) { try { fs.unlinkSync(convFile(conv)); } catch {} emit('conversations'); }
+// A conversation's title is its first user message, which never changes: it is read once, from the start of the file.
+const titles = new Map();
+function titleOf(id, f) {
+  if (titles.has(id)) return titles.get(id);
+  let head = '', more = false, fd; try { fd = fs.openSync(f, 'r'); const buf = Buffer.alloc(65536), n = fs.readSync(fd, buf, 0, buf.length, 0); head = buf.subarray(0, n).toString('utf8'); if (n === buf.length) { more = true; head = head.slice(0, head.lastIndexOf('\n') + 1); } } catch {} finally { if (fd != null) try { fs.closeSync(fd); } catch {} }
+  const first = parse(head).find((m) => m.role === 'user') || (more ? history(id).find((m) => m.role === 'user') : null); // not in the first part of a long file: the whole file is read
+  const title = (first?.content?.find((p) => p.type === 'text')?.text || id).slice(0, 60);
+  if (first) titles.set(id, title); // an empty conversation gets its title when its first message arrives
+  return title;
+}
+export function forgetConversation(conv) { try { fs.unlinkSync(convFile(conv)); } catch {} seen.delete(conv); titles.delete(conv); emit('conversations'); }
 /** What the interface shows of a conversation. */
 export const view = (conv) => history(conv).flatMap((m) => {
   if (m.role === 'user') return [{ kind: 'user', text: m.content.map((p) => p.text || '').join(''), source: m.source, from: m.origin, bot: m.bot, at: m.at }];

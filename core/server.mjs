@@ -192,7 +192,7 @@ export async function startServers({ uiPort = config.ui.port } = {}) {
         return json(res, 200, { text: await voice.transcribe(body, u.searchParams.get('lang') || 'auto', { signal: gone.signal }) });
       }
       const h = routes[`${req.method} ${u.pathname}`]; if (!h) return json(res, 404, { error: 'not found' });
-      const body = req.method === 'POST' ? JSON.parse((await readBody(req, 2e6)).toString('utf8') || '{}') : {};
+      let body = {}; if (req.method === 'POST') { try { body = JSON.parse((await readBody(req, 2e6)).toString('utf8') || '{}'); } catch (e) { if (e.status) throw e; throw fail(400, 'the request is not valid JSON'); } }
       json(res, 200, await h(Object.fromEntries(u.searchParams), body));
     } catch (e) { json(res, e.status || 500, { error: e.message || String(e), code: e.code }); }
   });
